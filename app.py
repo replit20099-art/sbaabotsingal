@@ -1,6 +1,7 @@
 import os
 import json
 import base64
+import hashlib
 from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, render_template, session
 from flask_cors import CORS
@@ -47,6 +48,8 @@ FOREX_PAIRS = {
     'NZD/JPY': {'from': 'NZD', 'to': 'JPY', 'name': 'دولار نيوزيلندي/ين'},
     'NZD/CAD': {'from': 'NZD', 'to': 'CAD', 'name': 'دولار نيوزيلندي/دولار كندي'},
     'NZD/CHF': {'from': 'NZD', 'to': 'CHF', 'name': 'دولار نيوزيلندي/فرنك'},
+    'EUR/NZD': {'from': 'EUR', 'to': 'NZD', 'name': 'يورو/دولار نيوزيلندي'},
+    'GBP/NZD': {'from': 'GBP', 'to': 'NZD', 'name': 'جنيه/دولار نيوزيلندي'},
 }
 
 # Timeframes
@@ -61,11 +64,16 @@ TIMEFRAMES = {
     'monthly': {'interval': 'monthly', 'name': 'شهري'},
 }
 
+def hash_password(password):
+    """Hash password using SHA256"""
+    return hashlib.sha256(password.encode()).hexdigest()
+
 def load_users():
     if os.path.exists(USERS_FILE):
         with open(USERS_FILE, 'r', encoding='utf-8') as f:
             return json.load(f)
-    return {'sbaa1': {'password': 'sbaa123', 'name': 'المستخدم الرئيسي'}}
+    hashed_password = hash_password('sbaa123')
+    return {'sbaa1': {'password': hashed_password, 'name': 'المستخدم الرئيسي'}}
 
 def save_users(users):
     with open(USERS_FILE, 'w', encoding='utf-8') as f:
@@ -73,6 +81,9 @@ def save_users(users):
 
 def get_forex_data(from_currency, to_currency, interval='5min'):
     """Fetch real forex data from Alpha Vantage"""
+    if not ALPHA_VANTAGE_API_KEY:
+        raise ValueError("Alpha Vantage API key not found. Please configure ALPHA_VANTAGE_API_KEY in environment variables.")
+    
     try:
         if interval == 'daily':
             function = 'FX_DAILY'
@@ -89,6 +100,11 @@ def get_forex_data(from_currency, to_currency, interval='5min'):
         
         response = requests.get(url, timeout=10)
         data = response.json()
+        
+        if 'Error Message' in data:
+            raise ValueError(f"API Error: {data['Error Message']}")
+        if 'Note' in data:
+            raise ValueError("API rate limit exceeded. Please wait before making more requests.")
         
         return data
     except Exception as e:
@@ -174,6 +190,9 @@ def calculate_technical_indicators(prices_data):
 
 def generate_ai_signal(pair_data, indicators, pair_name):
     """Generate trading signal using OpenAI"""
+    if not os.getenv('OPENAI_API_KEY'):
+        raise ValueError("OpenAI API key not found. Please configure OPENAI_API_KEY in environment variables.")
+    
     try:
         prompt = f"""أنت خبير تحليل فوركس محترف. قم بتحليل البيانات التالية وأعط توصية تداول دقيقة.
 
@@ -233,9 +252,13 @@ def login():
     username = data.get('username') if data else None
     password = data.get('password') if data else None
     
-    users = load_users()
+    if not username or not password:
+        return jsonify({'success': False, 'message': 'يرجى إدخال اسم المستخدم وكلمة المرور'})
     
-    if username in users and users[username]['password'] == password:
+    users = load_users()
+    hashed_password = hash_password(password)
+    
+    if username in users and users[username]['password'] == hashed_password:
         session['username'] = username
         return jsonify({'success': True, 'message': 'تم تسجيل الدخول بنجاح', 'name': users[username]['name']})
     else:
@@ -255,20 +278,31 @@ def analyze():
     if 'username' not in session:
         return jsonify({'error': 'يرجى تسجيل الدخول أولاً'}), 401
     
+    if not ALPHA_VANTAGE_API_KEY:
+        return jsonify({'error': 'مفتاح Alpha Vantage API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
+    
+    if not os.getenv('OPENAI_API_KEY'):
+        return jsonify({'error': 'مفتاح OpenAI API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
+    
     data = request.json
     pair = data.get('pair') if data else None
     timeframe = data.get('timeframe', '5min') if data else '5min'
     
-    if pair not in FOREX_PAIRS:
+    if not pair or pair not in FOREX_PAIRS:
         return jsonify({'error': 'زوج عملات غير صحيح'}), 400
     
     pair_info = FOREX_PAIRS[pair]
     
     # Fetch forex data
-    forex_data = get_forex_data(pair_info['from'], pair_info['to'], timeframe)
+    try:
+        forex_data = get_forex_data(pair_info['from'], pair_info['to'], timeframe)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 500
+    except Exception as e:
+        return jsonify({'error': f'فشل في جلب البيانات من Alpha Vantage: {str(e)}'}), 500
     
     if not forex_data:
-        return jsonify({'error': 'فشل في جلب البيانات'}), 500
+        return jsonify({'error': 'لم يتم استلام بيانات من Alpha Vantage'}), 500
     
     # Extract time series data
     time_series_key = None
@@ -307,6 +341,9 @@ def analyze():
 def analyze_image():
     if 'username' not in session:
         return jsonify({'error': 'يرجى تسجيل الدخول أولاً'}), 401
+    
+    if not os.getenv('OPENAI_API_KEY'):
+        return jsonify({'error': 'مفتاح OpenAI API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
     
     try:
         # Get image from request
@@ -379,8 +416,19 @@ def analyze_image():
         return jsonify({'error': f'فشل في تحليل الصورة: {str(e)}'}), 500
 
 if __name__ == '__main__':
-    # Initialize users file if not exists
+    # Verify API keys are configured
+    if not ALPHA_VANTAGE_API_KEY:
+        print("WARNING: ALPHA_VANTAGE_API_KEY not found in environment variables!")
+    if not os.getenv('OPENAI_API_KEY'):
+        print("WARNING: OPENAI_API_KEY not found in environment variables!")
+    
+    # Initialize users file if not exists with hashed password
     if not os.path.exists(USERS_FILE):
-        save_users({'sbaa1': {'password': 'sbaa123', 'name': 'المستخدم الرئيسي'}})
+        hashed_password = hash_password('sbaa123')
+        save_users({'sbaa1': {'password': hashed_password, 'name': 'المستخدم الرئيسي'}})
+    
+    print(f"✓ Application started with {len(FOREX_PAIRS)} forex pairs available")
+    print("✓ Passwords are securely hashed")
+    print("✓ API keys validation enabled")
     
     app.run(host='0.0.0.0', port=5000, debug=False)

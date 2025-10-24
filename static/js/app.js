@@ -2,11 +2,55 @@ let currentUser = null;
 let pairs = {};
 let timeframes = {};
 let selectedImage = null;
+let currentLang = localStorage.getItem('language') || 'ar';
 
 document.addEventListener('DOMContentLoaded', function() {
     loadPairs();
     setupEventListeners();
+    setupLanguageSwitcher();
+    applyTranslations(currentLang);
 });
+
+function setupLanguageSwitcher() {
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const lang = this.dataset.lang;
+            switchLanguage(lang);
+        });
+    });
+}
+
+function switchLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem('language', lang);
+    
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelector(`[data-lang="${lang}"]`).classList.add('active');
+    
+    const htmlRoot = document.getElementById('html-root');
+    if (lang === 'ar') {
+        htmlRoot.setAttribute('dir', 'rtl');
+        htmlRoot.setAttribute('lang', 'ar');
+    } else {
+        htmlRoot.setAttribute('dir', 'ltr');
+        htmlRoot.setAttribute('lang', lang);
+    }
+    
+    applyTranslations(lang);
+}
+
+function applyTranslations(lang) {
+    const trans = translations[lang];
+    
+    document.querySelectorAll('[data-translate]').forEach(element => {
+        const key = element.getAttribute('data-translate');
+        if (trans[key]) {
+            element.textContent = trans[key];
+        }
+    });
+}
 
 function setupEventListeners() {
     document.getElementById('login-form').addEventListener('submit', handleLogin);
