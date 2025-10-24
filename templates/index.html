@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوت تحليل الفوركس بالذكاء الاصطناعي</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div id="login-screen" class="screen active">
+        <div class="login-container">
+            <div class="logo">
+                <h1>📊 بوت تحليل الفوركس</h1>
+                <p>بالذكاء الاصطناعي المتقدم</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>اسم المستخدم</label>
+                    <input type="text" id="username" required value="sbaa1">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" id="password" required value="sbaa123">
+                </div>
+                <button type="submit" class="btn btn-primary">دخول</button>
+                <div id="login-error" class="error-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-screen" class="screen">
+        <header>
+            <div class="header-content">
+                <h1>🤖 بوت تحليل الفوركس بالذكاء الاصطناعي</h1>
+                <div class="user-info">
+                    <span id="user-name"></span>
+                    <button id="logout-btn" class="btn btn-small">تسجيل الخروج</button>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="container">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="analysis">تحليل مباشر</button>
+                    <button class="tab-btn" data-tab="image">تحليل من صورة</button>
+                </div>
+
+                <div id="analysis-tab" class="tab-content active">
+                    <div class="analysis-form">
+                        <h2>📈 تحليل مباشر لجميع الأزواج</h2>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>اختر زوج العملة</label>
+                                <select id="pair-select" class="form-control">
+                                    <option value="">اختر الزوج...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>اختر الفريم الزمني</label>
+                                <select id="timeframe-select" class="form-control">
+                                    <option value="">اختر الفريم...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button id="analyze-btn" class="btn btn-primary btn-large">
+                            🔍 تحليل الآن
+                        </button>
+
+                        <div id="loading" class="loading">
+                            <div class="spinner"></div>
+                            <p>جاري التحليل بالذكاء الاصطناعي...</p>
+                        </div>
+
+                        <div id="results" class="results"></div>
+                    </div>
+                </div>
+
+                <div id="image-tab" class="tab-content">
+                    <div class="image-analysis-form">
+                        <h2>📸 تحليل من صورة الشارت</h2>
+                        <p class="description">قم برفع صورة الشارت وسيقوم الذكاء الاصطناعي بتحليلها وإعطائك توصية دقيقة</p>
+                        
+                        <div class="upload-area" id="upload-area">
+                            <div class="upload-icon">📷</div>
+                            <p>اسحب الصورة هنا أو انقر للرفع</p>
+                            <input type="file" id="image-input" accept="image/*" hidden>
+                        </div>
+
+                        <div id="image-preview" class="image-preview"></div>
+
+                        <button id="analyze-image-btn" class="btn btn-primary btn-large" style="display: none;">
+                            🔍 تحليل الصورة
+                        </button>
+
+                        <div id="image-loading" class="loading">
+                            <div class="spinner"></div>
+                            <p>جاري تحليل الصورة بالذكاء الاصطناعي...</p>
+                        </div>
+
+                        <div id="image-results" class="results"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>جميع البيانات حقيقية من Alpha Vantage | التحليل بواسطة OpenAI GPT-4</p>
+        </footer>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

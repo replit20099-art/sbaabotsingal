@@ -1,0 +1,421 @@
+let currentUser = null;
+let pairs = {};
+let timeframes = {};
+let selectedImage = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadPairs();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    document.getElementById('login-form').addEventListener('submit', handleLogin);
+    document.getElementById('logout-btn').addEventListener('click', handleLogout);
+    document.getElementById('analyze-btn').addEventListener('click', handleAnalyze);
+    document.getElementById('analyze-image-btn').addEventListener('click', handleAnalyzeImage);
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            switchTab(this.dataset.tab);
+        });
+    });
+    
+    const uploadArea = document.getElementById('upload-area');
+    const imageInput = document.getElementById('image-input');
+    
+    uploadArea.addEventListener('click', () => imageInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+            handleImageSelect(file);
+        }
+    });
+    
+    imageInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            handleImageSelect(file);
+        }
+    });
+}
+
+async function loadPairs() {
+    try {
+        const response = await fetch('/api/pairs');
+        const data = await response.json();
+        pairs = data.pairs;
+        timeframes = data.timeframes;
+        
+        const pairSelect = document.getElementById('pair-select');
+        const timeframeSelect = document.getElementById('timeframe-select');
+        
+        Object.keys(pairs).forEach(key => {
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = `${key} - ${pairs[key].name}`;
+            pairSelect.appendChild(option);
+        });
+        
+        Object.keys(timeframes).forEach(key => {
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = timeframes[key].name;
+            timeframeSelect.appendChild(option);
+        });
+        
+        timeframeSelect.value = '5min';
+        
+    } catch (error) {
+        console.error('Error loading pairs:', error);
+    }
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+    document.getElementById(`${tabName}-tab`).classList.add('active');
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const errorDiv = document.getElementById('login-error');
+    
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ username, password })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            currentUser = data.name;
+            document.getElementById('user-name').textContent = data.name;
+            document.getElementById('login-screen').classList.remove('active');
+            document.getElementById('main-screen').classList.add('active');
+        } else {
+            errorDiv.textContent = data.message;
+        }
+    } catch (error) {
+        errorDiv.textContent = 'حدث خطأ في الاتصال';
+        console.error('Login error:', error);
+    }
+}
+
+async function handleLogout() {
+    try {
+        await fetch('/api/logout', { method: 'POST' });
+        currentUser = null;
+        document.getElementById('main-screen').classList.remove('active');
+        document.getElementById('login-screen').classList.add('active');
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+    } catch (error) {
+        console.error('Logout error:', error);
+    }
+}
+
+async function handleAnalyze() {
+    const pair = document.getElementById('pair-select').value;
+    const timeframe = document.getElementById('timeframe-select').value;
+    
+    if (!pair || !timeframe) {
+        alert('يرجى اختيار زوج العملة والفريم الزمني');
+        return;
+    }
+    
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    
+    loading.classList.add('active');
+    results.classList.remove('active');
+    analyzeBtn.disabled = true;
+    
+    try {
+        const response = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ pair, timeframe })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            displayResults(data);
+        } else {
+            alert(data.error || 'حدث خطأ في التحليل');
+        }
+    } catch (error) {
+        alert('حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.');
+        console.error('Analysis error:', error);
+    } finally {
+        loading.classList.remove('active');
+        analyzeBtn.disabled = false;
+    }
+}
+
+function displayResults(data) {
+    const results = document.getElementById('results');
+    const signal = data.signal;
+    const indicators = data.indicators;
+    
+    let signalClass = 'hold';
+    if (signal.signal === 'شراء') signalClass = 'buy';
+    else if (signal.signal === 'بيع') signalClass = 'sell';
+    
+    results.innerHTML = `
+        <div class="result-card">
+            <div class="result-header">
+                <h3>${data.pair_name} - ${data.timeframe}</h3>
+                <div class="signal-badge ${signalClass}">${signal.signal}</div>
+            </div>
+            
+            <div class="confidence-bar">
+                <div class="confidence-fill" style="width: ${signal.confidence}%">
+                    نسبة الثقة: ${signal.confidence}%
+                </div>
+            </div>
+            
+            <div class="indicators-grid" style="margin-top: 25px;">
+                <div class="indicator-box">
+                    <label>السعر الحالي</label>
+                    <div class="value">${indicators.current_price.toFixed(5)}</div>
+                </div>
+                <div class="indicator-box">
+                    <label>RSI</label>
+                    <div class="value">${indicators.rsi.toFixed(2)}</div>
+                </div>
+                <div class="indicator-box">
+                    <label>SMA 20</label>
+                    <div class="value">${indicators.sma_20.toFixed(5)}</div>
+                </div>
+                <div class="indicator-box">
+                    <label>MACD</label>
+                    <div class="value">${indicators.macd.toFixed(5)}</div>
+                </div>
+            </div>
+            
+            <div class="trade-info">
+                <h4 style="margin-bottom: 15px; color: #667eea;">📊 معلومات الصفقة</h4>
+                <div class="trade-row">
+                    <label>سعر الدخول:</label>
+                    <div class="value">${signal.entry_price}</div>
+                </div>
+                <div class="trade-row">
+                    <label>وقف الخسارة:</label>
+                    <div class="value" style="color: #e74c3c;">${signal.stop_loss}</div>
+                </div>
+                <div class="trade-row">
+                    <label>الهدف الأول:</label>
+                    <div class="value" style="color: #2ecc71;">${signal.take_profit_1}</div>
+                </div>
+                <div class="trade-row">
+                    <label>الهدف الثاني:</label>
+                    <div class="value" style="color: #2ecc71;">${signal.take_profit_2}</div>
+                </div>
+                <div class="trade-row">
+                    <label>الهدف الثالث:</label>
+                    <div class="value" style="color: #2ecc71;">${signal.take_profit_3}</div>
+                </div>
+                <div class="trade-row">
+                    <label>نسبة المخاطرة/العائد:</label>
+                    <div class="value">${signal.risk_reward}</div>
+                </div>
+            </div>
+            
+            <div class="analysis-text">
+                <h4 style="margin-bottom: 15px; color: #667eea;">📝 التحليل التفصيلي</h4>
+                <p>${signal.analysis}</p>
+            </div>
+        </div>
+    `;
+    
+    results.classList.add('active');
+}
+
+function handleImageSelect(file) {
+    selectedImage = file;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const preview = document.getElementById('image-preview');
+        preview.innerHTML = `<img src="${e.target.result}" alt="Chart Image">`;
+        preview.classList.add('active');
+        document.getElementById('analyze-image-btn').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+}
+
+async function handleAnalyzeImage() {
+    if (!selectedImage) {
+        alert('يرجى اختيار صورة أولاً');
+        return;
+    }
+    
+    const loading = document.getElementById('image-loading');
+    const results = document.getElementById('image-results');
+    const analyzeBtn = document.getElementById('analyze-image-btn');
+    
+    loading.classList.add('active');
+    results.classList.remove('active');
+    analyzeBtn.disabled = true;
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', selectedImage);
+        
+        const response = await fetch('/api/analyze_image', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            displayImageResults(data.analysis);
+        } else {
+            alert(data.error || 'حدث خطأ في تحليل الصورة');
+        }
+    } catch (error) {
+        alert('حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.');
+        console.error('Image analysis error:', error);
+    } finally {
+        loading.classList.remove('active');
+        analyzeBtn.disabled = false;
+    }
+}
+
+function displayImageResults(analysis) {
+    const results = document.getElementById('image-results');
+    
+    let signalClass = 'hold';
+    if (analysis.signal === 'شراء') signalClass = 'buy';
+    else if (analysis.signal === 'بيع') signalClass = 'sell';
+    
+    let patternsHTML = '';
+    if (analysis.patterns && analysis.patterns.length > 0) {
+        patternsHTML = `
+            <div class="patterns-list">
+                <h4>🎯 الأنماط المكتشفة</h4>
+                <ul>
+                    ${analysis.patterns.map(p => `<li>${p}</li>`).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    let supportHTML = '';
+    if (analysis.support_levels && analysis.support_levels.length > 0) {
+        supportHTML = `
+            <div class="levels-list">
+                <h4>📉 مستويات الدعم</h4>
+                <ul>
+                    ${analysis.support_levels.map(l => `<li>${l}</li>`).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    let resistanceHTML = '';
+    if (analysis.resistance_levels && analysis.resistance_levels.length > 0) {
+        resistanceHTML = `
+            <div class="levels-list">
+                <h4>📈 مستويات المقاومة</h4>
+                <ul>
+                    ${analysis.resistance_levels.map(l => `<li>${l}</li>`).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    results.innerHTML = `
+        <div class="result-card">
+            <div class="result-header">
+                <h3>${analysis.pair || 'تحليل الصورة'} - ${analysis.timeframe || 'غير محدد'}</h3>
+                <div class="signal-badge ${signalClass}">${analysis.signal}</div>
+            </div>
+            
+            <div class="confidence-bar">
+                <div class="confidence-fill" style="width: ${analysis.confidence}%">
+                    نسبة الثقة: ${analysis.confidence}%
+                </div>
+            </div>
+            
+            ${patternsHTML}
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 15px 0;">
+                ${supportHTML}
+                ${resistanceHTML}
+            </div>
+            
+            ${analysis.trend ? `
+            <div class="indicator-box" style="margin-bottom: 20px;">
+                <label>الاتجاه العام</label>
+                <div class="value">${analysis.trend}</div>
+            </div>
+            ` : ''}
+            
+            <div class="trade-info">
+                <h4 style="margin-bottom: 15px; color: #667eea;">📊 معلومات الصفقة</h4>
+                <div class="trade-row">
+                    <label>سعر الدخول:</label>
+                    <div class="value">${analysis.entry_price}</div>
+                </div>
+                <div class="trade-row">
+                    <label>وقف الخسارة:</label>
+                    <div class="value" style="color: #e74c3c;">${analysis.stop_loss}</div>
+                </div>
+                <div class="trade-row">
+                    <label>الهدف الأول:</label>
+                    <div class="value" style="color: #2ecc71;">${analysis.take_profit_1}</div>
+                </div>
+                <div class="trade-row">
+                    <label>الهدف الثاني:</label>
+                    <div class="value" style="color: #2ecc71;">${analysis.take_profit_2}</div>
+                </div>
+                <div class="trade-row">
+                    <label>الهدف الثالث:</label>
+                    <div class="value" style="color: #2ecc71;">${analysis.take_profit_3}</div>
+                </div>
+                <div class="trade-row">
+                    <label>نسبة المخاطرة/العائد:</label>
+                    <div class="value">${analysis.risk_reward}</div>
+                </div>
+            </div>
+            
+            <div class="analysis-text">
+                <h4 style="margin-bottom: 15px; color: #667eea;">📝 التحليل التفصيلي</h4>
+                <p>${analysis.analysis}</p>
+            </div>
+        </div>
+    `;
+    
+    results.classList.add('active');
+}
