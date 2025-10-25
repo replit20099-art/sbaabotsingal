@@ -8,6 +8,7 @@ from flask_cors import CORS
 import requests
 from openai import OpenAI
 import pandas as pd
+import database
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -278,6 +279,14 @@ def analyze():
     if 'username' not in session:
         return jsonify({'error': 'يرجى تسجيل الدخول أولاً'}), 401
     
+    username = session['username']
+    
+    # Check subscription status (admin bypasses)
+    if username != 'sbaa1':
+        code = session.get('activation_code')
+        if not code or not database.check_code_validity(code, username):
+            return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
+    
     if not ALPHA_VANTAGE_API_KEY:
         return jsonify({'error': 'مفتاح Alpha Vantage API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
     
@@ -415,6 +424,146 @@ def analyze_image():
         print(f"Error analyzing image: {e}")
         return jsonify({'error': f'فشل في تحليل الصورة: {str(e)}'}), 500
 
+# ============ SUBSCRIPTION SYSTEM ENDPOINTS ============
+
+@app.route('/api/admin/codes', methods=['GET'])
+def get_all_codes():
+    """Admin: Get all activation codes"""
+    if 'username' not in session or session['username'] != 'sbaa1':
+        return jsonify({'error': 'غير مصرح'}), 403
+    
+    try:
+        codes = database.get_all_codes()
+        stats = database.get_usage_stats()
+        return jsonify({
+            'success': True,
+            'codes': codes,
+            'stats': stats
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/codes/create', methods=['POST'])
+def create_code():
+    """Admin: Create new activation code"""
+    if 'username' not in session or session['username'] != 'sbaa1':
+        return jsonify({'error': 'غير مصرح'}), 403
+    
+    try:
+        data = request.json
+        duration_days = int(data.get('duration_days', 30))
+        max_uses = int(data.get('max_uses', 1))
+        notes = data.get('notes', '')
+        
+        code = database.create_activation_code(duration_days, max_uses, notes)
+        
+        return jsonify({
+            'success': True,
+            'code': code,
+            'message': 'تم إنشاء الكود بنجاح'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/codes/toggle', methods=['POST'])
+def toggle_code():
+    """Admin: Enable/Disable a code"""
+    if 'username' not in session or session['username'] != 'sbaa1':
+        return jsonify({'error': 'غير مصرح'}), 403
+    
+    try:
+        data = request.json
+        code = data.get('code')
+        
+        database.toggle_code_status(code)
+        
+        return jsonify({
+            'success': True,
+            'message': 'تم تغيير حالة الكود'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/codes/delete', methods=['POST'])
+def delete_code_admin():
+    """Admin: Delete a code"""
+    if 'username' not in session or session['username'] != 'sbaa1':
+        return jsonify({'error': 'غير مصرح'}), 403
+    
+    try:
+        data = request.json
+        code = data.get('code')
+        
+        database.delete_code(code)
+        
+        return jsonify({
+            'success': True,
+            'message': 'تم حذف الكود'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/activate', methods=['POST'])
+def activate_user_code():
+    """User: Activate subscription code"""
+    if 'username' not in session:
+        return jsonify({'error': 'يجب تسجيل الدخول أولاً'}), 401
+    
+    try:
+        data = request.json
+        code = data.get('code', '').strip().upper()
+        username = session['username']
+        
+        result = database.activate_code(code, username)
+        
+        if result['success']:
+            session['subscription_active'] = True
+            session['activation_code'] = code
+        
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/subscription/status', methods=['GET'])
+def check_subscription_status():
+    """Check user's subscription status"""
+    if 'username' not in session:
+        return jsonify({'active': False}), 200
+    
+    try:
+        username = session['username']
+        
+        # Admin always has access
+        if username == 'sbaa1':
+            return jsonify({
+                'active': True,
+                'is_admin': True,
+                'message': 'حساب المدير'
+            })
+        
+        # Check if user has activation code in session
+        code = session.get('activation_code')
+        if code and database.check_code_validity(code, username):
+            return jsonify({
+                'active': True,
+                'code': code,
+                'message': 'اشتراك فعال'
+            })
+        
+        return jsonify({
+            'active': False,
+            'message': 'يرجى تفعيل الاشتراك'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/admin')
+def admin_panel():
+    """Admin panel page"""
+    if 'username' not in session or session['username'] != 'sbaa1':
+        return render_template('index.html')
+    return render_template('admin.html')
+
 if __name__ == '__main__':
     # Verify API keys are configured
     if not ALPHA_VANTAGE_API_KEY:
@@ -430,5 +579,6 @@ if __name__ == '__main__':
     print(f"✓ Application started with {len(FOREX_PAIRS)} forex pairs available")
     print("✓ Passwords are securely hashed")
     print("✓ API keys validation enabled")
+    print("✓ Subscription system enabled")
     
     app.run(host='0.0.0.0', port=5000, debug=False)

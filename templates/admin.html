@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - سبع 🦁</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+
+        .stat-card .number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .control-panel h2 {
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1em;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #1e3c72;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b, #ff4757);
+            color: white;
+        }
+
+        .btn-toggle {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+
+        .codes-table {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: right;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        tbody {
+            color: #333;
+        }
+
+        tbody tr:hover {
+            background: rgba(30, 60, 114, 0.05);
+        }
+
+        .status-active {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .status-inactive {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .code-value {
+            font-family: 'Courier New', monospace;
+            background: rgba(30, 60, 114, 0.1);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.5em;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: #666;
+            font-size: 1.3em;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 10px 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-btn">← العودة للرئيسية</a>
+
+    <div class="container">
+        <div class="header">
+            <h1>🦁 لوحة تحكم سبع</h1>
+            <p style="font-size: 1.2em; opacity: 0.9;">إدارة أكواد الاشتراك</p>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <h3>إجمالي الأكواد</h3>
+                <div class="number" id="totalCodes">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>الأكواد المفعلة</h3>
+                <div class="number" id="activatedCodes">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>الأكواد النشطة</h3>
+                <div class="number" id="activeCodes">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>الأكواد الصالحة</h3>
+                <div class="number" id="validCodes">0</div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <h2>🔑 إنشاء كود جديد</h2>
+            <form id="createCodeForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>مدة الاشتراك (أيام)</label>
+                        <input type="number" id="durationDays" value="30" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>عدد مرات الاستخدام</label>
+                        <input type="number" id="maxUses" value="1" min="1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>ملاحظات (اختياري)</label>
+                    <textarea id="notes" rows="3" placeholder="مثال: كود لمحمد - اشتراك شهري"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">✨ إنشاء كود جديد</button>
+            </form>
+        </div>
+
+        <div class="codes-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الإجراءات</th>
+                        <th>الملاحظات</th>
+                        <th>الحالة</th>
+                        <th>تاريخ الانتهاء</th>
+                        <th>تاريخ التفعيل</th>
+                        <th>المستخدم</th>
+                        <th>الكود</th>
+                        <th>#</th>
+                    </tr>
+                </thead>
+                <tbody id="codesTableBody">
+                    <tr>
+                        <td colspan="8" class="loading">جاري تحميل البيانات...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let allCodes = [];
+
+        async function loadCodes() {
+            try {
+                const response = await fetch('/api/admin/codes');
+                const data = await response.json();
+
+                if (data.success) {
+                    allCodes = data.codes;
+                    updateStats(data.stats);
+                    renderCodes();
+                } else {
+                    alert('فشل في تحميل البيانات');
+                }
+            } catch (error) {
+                console.error('Error loading codes:', error);
+                alert('حدث خطأ في الاتصال');
+            }
+        }
+
+        function updateStats(stats) {
+            document.getElementById('totalCodes').textContent = stats.total || 0;
+            document.getElementById('activatedCodes').textContent = stats.activated || 0;
+            document.getElementById('activeCodes').textContent = stats.active || 0;
+            document.getElementById('validCodes').textContent = stats.valid || 0;
+        }
+
+        function renderCodes() {
+            const tbody = document.getElementById('codesTableBody');
+
+            if (allCodes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-state">لا توجد أكواد بعد. قم بإنشاء كود جديد!</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allCodes.map((code, index) => `
+                <tr>
+                    <td class="actions">
+                        <button class="btn btn-toggle btn-small" onclick="toggleCode('${code.code}')">
+                            ${code.is_active ? '🔴 تعطيل' : '🟢 تفعيل'}
+                        </button>
+                        <button class="btn btn-danger btn-small" onclick="deleteCode('${code.code}')">
+                            🗑️ حذف
+                        </button>
+                    </td>
+                    <td>${code.notes || '-'}</td>
+                    <td class="${code.is_active ? 'status-active' : 'status-inactive'}">
+                        ${code.is_active ? '✅ فعال' : '❌ معطل'}
+                    </td>
+                    <td>${code.expiry_date ? new Date(code.expiry_date).toLocaleDateString('ar-EG') : '-'}</td>
+                    <td>${code.activation_date ? new Date(code.activation_date).toLocaleDateString('ar-EG') : '-'}</td>
+                    <td>${code.username}</td>
+                    <td><span class="code-value">${code.code}</span></td>
+                    <td>${index + 1}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('createCodeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const durationDays = parseInt(document.getElementById('durationDays').value);
+            const maxUses = parseInt(document.getElementById('maxUses').value);
+            const notes = document.getElementById('notes').value;
+
+            try {
+                const response = await fetch('/api/admin/codes/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ duration_days: durationDays, max_uses: maxUses, notes })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert(`✅ تم إنشاء الكود بنجاح!\n\nالكود: ${data.code}\n\nقم بنسخه وإرساله للعميل`);
+                    document.getElementById('notes').value = '';
+                    loadCodes();
+                } else {
+                    alert('فشل في إنشاء الكود: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error creating code:', error);
+                alert('حدث خطأ في الاتصال');
+            }
+        });
+
+        async function toggleCode(code) {
+            if (!confirm(`هل أنت متأكد من تغيير حالة هذا الكود؟\n${code}`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/admin/codes/toggle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    loadCodes();
+                } else {
+                    alert('فشل في تغيير الحالة: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error toggling code:', error);
+                alert('حدث خطأ في الاتصال');
+            }
+        }
+
+        async function deleteCode(code) {
+            if (!confirm(`⚠️ تحذير: هل أنت متأكد من حذف هذا الكود؟\n${code}\n\nلا يمكن التراجع عن هذا الإجراء!`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/admin/codes/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('✅ تم حذف الكود بنجاح');
+                    loadCodes();
+                } else {
+                    alert('فشل في حذف الكود: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error deleting code:', error);
+                alert('حدث خطأ في الاتصال');
+            }
+        }
+
+        loadCodes();
+        setInterval(loadCodes, 30000);
+    </script>
+</body>
+</html>

@@ -57,6 +57,7 @@ function setupEventListeners() {
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
     document.getElementById('analyze-btn').addEventListener('click', handleAnalyze);
     document.getElementById('analyze-image-btn').addEventListener('click', handleAnalyzeImage);
+    document.getElementById('activate-btn').addEventListener('click', handleActivation);
     
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', function() {
@@ -161,6 +162,8 @@ async function handleLogin(e) {
             document.getElementById('user-name').textContent = data.name;
             document.getElementById('login-screen').classList.remove('active');
             document.getElementById('main-screen').classList.add('active');
+            
+            checkSubscriptionStatus();
         } else {
             errorDiv.textContent = data.message;
         }
@@ -462,4 +465,88 @@ function displayImageResults(analysis) {
     `;
     
     results.classList.add('active');
+}
+
+
+async function checkSubscriptionStatus() {
+    try {
+        const response = await fetch('/api/subscription/status');
+        const data = await response.json();
+        
+        const activationPanel = document.getElementById('activation-panel');
+        const subscriptionStatus = document.getElementById('subscription-status');
+        const adminPanelLink = document.getElementById('admin-panel-link');
+        
+        if (data.active) {
+            activationPanel.style.display = 'none';
+            subscriptionStatus.style.display = 'block';
+            
+            if (data.is_admin) {
+                adminPanelLink.style.display = 'block';
+            }
+        } else {
+            activationPanel.style.display = 'block';
+            subscriptionStatus.style.display = 'none';
+            adminPanelLink.style.display = 'none';
+        }
+    } catch (error) {
+        console.error('Error checking subscription:', error);
+    }
+}
+
+async function handleActivation() {
+    const codeInput = document.getElementById('activation-code-input');
+    const code = codeInput.value.trim().toUpperCase();
+    const messageDiv = document.getElementById('activation-message');
+    const activateBtn = document.getElementById('activate-btn');
+    
+    if (!code) {
+        messageDiv.textContent = 'يرجى إدخال كود التفعيل';
+        messageDiv.className = 'activation-message error';
+        return;
+    }
+    
+    if (code.length < 10) {
+        messageDiv.textContent = 'كود التفعيل غير صحيح';
+        messageDiv.className = 'activation-message error';
+        return;
+    }
+    
+    activateBtn.disabled = true;
+    activateBtn.textContent = 'جاري التفعيل...';
+    
+    try {
+        const response = await fetch('/api/activate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ code })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            messageDiv.textContent = `✅ ${data.message}`;
+            if (data.expiry_date) {
+                messageDiv.textContent += ` - صالح حتى: ${data.expiry_date}`;
+            }
+            messageDiv.className = 'activation-message success';
+            
+            setTimeout(() => {
+                checkSubscriptionStatus();
+                codeInput.value = '';
+            }, 2000);
+        } else {
+            messageDiv.textContent = `❌ ${data.message || data.error}`;
+            messageDiv.className = 'activation-message error';
+        }
+    } catch (error) {
+        messageDiv.textContent = '❌ حدث خطأ في الاتصال';
+        messageDiv.className = 'activation-message error';
+        console.error('Activation error:', error);
+    } finally {
+        activateBtn.disabled = false;
+        activateBtn.textContent = '✨ تفعيل الآن';
+    }
 }

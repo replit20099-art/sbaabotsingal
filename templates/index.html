@@ -105,6 +105,32 @@
                     </div>
                 </div>
 
+                <div id="activation-panel" class="activation-panel" style="display: none;">
+                    <div class="activation-content">
+                        <div class="activation-icon">🔑</div>
+                        <h3>تفعيل الاشتراك</h3>
+                        <p>لاستخدام البوت، يرجى إدخال كود التفعيل الخاص بك</p>
+                        <div class="activation-form">
+                            <input type="text" id="activation-code-input" placeholder="SABAA-XXXXXXXX" maxlength="17" style="text-transform: uppercase;">
+                            <button id="activate-btn" class="btn btn-primary">✨ تفعيل الآن</button>
+                        </div>
+                        <div id="activation-message" class="activation-message"></div>
+                    </div>
+                </div>
+
+                <div id="subscription-status" class="subscription-status" style="display: none;">
+                    <div class="status-active">
+                        <span class="status-icon">✅</span>
+                        <span class="status-text">الاشتراك فعال</span>
+                    </div>
+                </div>
+
+                <div id="admin-panel-link" style="display: none; text-align: center; margin-bottom: 20px;">
+                    <a href="/admin" class="btn btn-secondary" style="display: inline-block;">
+                        <span>⚙️ لوحة التحكم الإدارية</span>
+                    </a>
+                </div>
+
                 <div class="tabs">
                     <button class="tab-btn active" data-tab="analysis">
                         <span class="tab-icon">📊</span>
