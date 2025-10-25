@@ -69,7 +69,21 @@ const translations = {
         // Social Links
         tiktok: 'تيك توك',
         telegram: 'تلجرام',
-        technicalSupport: 'الدعم الفني'
+        technicalSupport: 'الدعم الفني',
+        
+        // Market Status
+        marketClosedTitle: '🔒 سوق الفوركس مغلق - عطلة نهاية الأسبوع',
+        marketClosedDesc: 'الأسواق مغلقة. ستفتح يوم الاثنين الساعة 12 صباحاً بتوقيت غرينتش',
+        otcTitle: '✨ لكن يمكنك التداول الآن على OTC في منصة Quotex!',
+        otcPairs: '20+ زوج عملات متاح',
+        otc247: 'يعمل 24/7 (حتى في العطل)',
+        otcMinDeposit: 'ابدأ بـ $10 فقط',
+        tradeNowQuotex: '🚀 تداول الآن على Quotex',
+        marketOpensIn: 'السوق يفتح خلال:',
+        days: 'يوم',
+        hours: 'ساعة',
+        minutes: 'دقيقة',
+        seconds: 'ثانية'
     },
     
     en: {
@@ -142,7 +156,21 @@ const translations = {
         // Social Links
         tiktok: 'TikTok',
         telegram: 'Telegram',
-        technicalSupport: 'Technical Support'
+        technicalSupport: 'Technical Support',
+        
+        // Market Status
+        marketClosedTitle: '🔒 Forex Market Closed - Weekend Holiday',
+        marketClosedDesc: 'Markets are closed. Will open Monday at 12 AM GMT',
+        otcTitle: '✨ But you can trade now on OTC in Quotex platform!',
+        otcPairs: '20+ currency pairs available',
+        otc247: 'Works 24/7 (even on holidays)',
+        otcMinDeposit: 'Start with only $10',
+        tradeNowQuotex: '🚀 Trade Now on Quotex',
+        marketOpensIn: 'Market opens in:',
+        days: 'day',
+        hours: 'hour',
+        minutes: 'minute',
+        seconds: 'second'
     },
     
     ru: {
@@ -215,6 +243,20 @@ const translations = {
         // Social Links
         tiktok: 'TikTok',
         telegram: 'Telegram',
-        technicalSupport: 'Техподдержка'
+        technicalSupport: 'Техподдержка',
+        
+        // Market Status
+        marketClosedTitle: '🔒 Рынок Форекс закрыт - Выходные',
+        marketClosedDesc: 'Рынки закрыты. Откроются в понедельник в 12:00 GMT',
+        otcTitle: '✨ Но вы можете торговать сейчас на OTC на платформе Quotex!',
+        otcPairs: '20+ валютных пар доступно',
+        otc247: 'Работает 24/7 (даже в праздники)',
+        otcMinDeposit: 'Начните всего с $10',
+        tradeNowQuotex: '🚀 Торговать сейчас на Quotex',
+        marketOpensIn: 'Рынок откроется через:',
+        days: 'день',
+        hours: 'час',
+        minutes: 'минута',
+        seconds: 'секунда'
     }
 };

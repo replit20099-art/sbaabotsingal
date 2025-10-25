@@ -232,6 +232,51 @@ def calculate_technical_indicators(prices_data):
         print(f"Error calculating indicators: {e}")
         return None
 
+def is_market_closed():
+    """Check if forex market is closed (Friday 10 PM UTC to Sunday 10 PM UTC)"""
+    from datetime import timezone
+    now = datetime.now(timezone.utc)
+    
+    weekday = now.weekday()
+    hour = now.hour
+    
+    # Friday (4) after 22:00 UTC
+    if weekday == 4 and hour >= 22:
+        return True
+    
+    # Saturday (5) - all day
+    if weekday == 5:
+        return True
+    
+    # Sunday (6) before 22:00 UTC
+    if weekday == 6 and hour < 22:
+        return True
+    
+    return False
+
+def get_market_open_time():
+    """Calculate when the market will open next"""
+    from datetime import timezone
+    now = datetime.now(timezone.utc)
+    
+    weekday = now.weekday()
+    hour = now.hour
+    
+    # If it's Friday after 22:00 or Saturday, market opens Sunday 22:00
+    if weekday == 4 and hour >= 22:
+        days_to_add = (6 - weekday) % 7
+        next_open = now.replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(days=days_to_add)
+    elif weekday == 5:
+        days_to_add = 1
+        next_open = now.replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(days=days_to_add)
+    elif weekday == 6 and hour < 22:
+        next_open = now.replace(hour=22, minute=0, second=0, microsecond=0)
+    else:
+        # Market is open, no next open time needed
+        return None
+    
+    return next_open.isoformat()
+
 def generate_ai_signal(pair_data, indicators, pair_name):
     """Generate trading signal using Google Gemini (مجاني 100%!)"""
     if not GEMINI_API_KEY:
@@ -363,6 +408,17 @@ def logout():
 @app.route('/api/pairs', methods=['GET'])
 def get_pairs():
     return jsonify({'pairs': FOREX_PAIRS, 'timeframes': TIMEFRAMES})
+
+@app.route('/api/market_status', methods=['GET'])
+def market_status():
+    """Get current market status and next opening time"""
+    is_closed = is_market_closed()
+    next_open = get_market_open_time() if is_closed else None
+    
+    return jsonify({
+        'is_closed': is_closed,
+        'next_open': next_open
+    })
 
 @app.route('/api/analyze', methods=['POST'])
 def analyze():

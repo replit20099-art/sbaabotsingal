@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', function() {
     setupEventListeners();
     setupLanguageSwitcher();
     applyTranslations(currentLang);
+    checkMarketStatus();
+    setInterval(checkMarketStatus, 60000);
 });
 
 function setupLanguageSwitcher() {
@@ -559,4 +561,82 @@ async function handleActivation() {
         activateBtn.disabled = false;
         activateBtn.textContent = '✨ تفعيل الآن';
     }
+}
+
+let countdownInterval = null;
+let marketOpenTime = null;
+
+async function checkMarketStatus() {
+    try {
+        const response = await fetch('/api/market_status');
+        const data = await response.json();
+        
+        const banner = document.getElementById('market-closed-banner');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const analyzeImageBtn = document.getElementById('analyze-image-btn');
+        
+        if (data.is_closed) {
+            banner.style.display = 'block';
+            analyzeBtn.disabled = true;
+            analyzeImageBtn.disabled = true;
+            analyzeBtn.style.opacity = '0.5';
+            analyzeImageBtn.style.opacity = '0.5';
+            analyzeBtn.style.cursor = 'not-allowed';
+            analyzeImageBtn.style.cursor = 'not-allowed';
+            
+            if (data.next_open) {
+                marketOpenTime = new Date(data.next_open);
+                if (!countdownInterval) {
+                    updateCountdown();
+                    countdownInterval = setInterval(updateCountdown, 1000);
+                }
+            }
+        } else {
+            banner.style.display = 'none';
+            analyzeBtn.disabled = false;
+            analyzeImageBtn.disabled = false;
+            analyzeBtn.style.opacity = '1';
+            analyzeImageBtn.style.opacity = '1';
+            analyzeBtn.style.cursor = 'pointer';
+            analyzeImageBtn.style.cursor = 'pointer';
+            
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        }
+    } catch (error) {
+        console.error('Error checking market status:', error);
+    }
+}
+
+function updateCountdown() {
+    if (!marketOpenTime) return;
+    
+    const now = new Date();
+    const diff = marketOpenTime - now;
+    
+    if (diff <= 0) {
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
+        checkMarketStatus();
+        return;
+    }
+    
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+    
+    const daysEl = document.getElementById('countdown-days');
+    const hoursEl = document.getElementById('countdown-hours');
+    const minutesEl = document.getElementById('countdown-minutes');
+    const secondsEl = document.getElementById('countdown-seconds');
+    
+    if (daysEl) daysEl.textContent = days;
+    if (hoursEl) hoursEl.textContent = hours.toString().padStart(2, '0');
+    if (minutesEl) minutesEl.textContent = minutes.toString().padStart(2, '0');
+    if (secondsEl) secondsEl.textContent = seconds.toString().padStart(2, '0');
 }
