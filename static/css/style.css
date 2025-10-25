@@ -2228,3 +2228,256 @@ footer {
         gap: 20px;
     }
 }
+
+/* Quotex Sub Tabs */
+.quotex-sub-tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 30px;
+    padding: 8px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+    border-radius: var(--border-radius-lg);
+    backdrop-filter: blur(10px);
+}
+
+.quotex-sub-tab-btn {
+    flex: 1;
+    padding: 14px 24px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 2px solid transparent;
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    transition: all var(--transition-normal);
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.quotex-sub-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.8);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.quotex-sub-tab-btn.active {
+    background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+    color: white;
+    box-shadow: 0 4px 16px rgba(255, 107, 53, 0.4);
+}
+
+.quotex-sub-content {
+    display: none;
+}
+
+.quotex-sub-content.active {
+    display: block;
+}
+
+/* Quotex Features Bar */
+.quotex-features-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(247, 147, 30, 0.1) 100%);
+    border-radius: var(--border-radius-lg);
+    border: 2px solid rgba(255, 107, 53, 0.2);
+}
+
+.feature-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: #FF6B35;
+}
+
+.feature-icon {
+    font-size: 24px;
+}
+
+/* Quotex Badge */
+.quotex-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* Quotex Result Card */
+.quotex-result-card {
+    border: 3px solid #FF6B35;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 247, 240, 0.95) 100%);
+}
+
+.quotex-platform-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+    color: white;
+    border-radius: var(--border-radius-lg);
+    margin-bottom: 20px;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(255, 107, 53, 0.3);
+}
+
+.quotex-signal {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+/* Quotex Trade Info Boxes */
+.quotex-trade-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 25px 0;
+}
+
+.trade-duration-box,
+.trade-entry-box,
+.trade-movement-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.08) 0%, rgba(247, 147, 30, 0.08) 100%);
+    border-radius: var(--border-radius-md);
+    border: 2px solid rgba(255, 107, 53, 0.15);
+}
+
+.duration-icon,
+.entry-icon,
+.movement-icon {
+    font-size: 28px;
+}
+
+.trade-duration-box label,
+.trade-entry-box label,
+.trade-movement-box label {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.duration-value,
+.entry-value,
+.movement-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: #FF6B35;
+}
+
+/* Quotex Indicators Mini Grid */
+.indicators-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.indicator-mini-box {
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: var(--border-radius-md);
+    text-align: center;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.indicator-mini-box label {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    margin-bottom: 6px;
+    display: block;
+}
+
+.indicator-mini-box .value {
+    font-size: 16px;
+    font-weight: 700;
+    color: #FF6B35;
+}
+
+/* Key Levels Box */
+.key-levels-box {
+    padding: 18px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+    border-radius: var(--border-radius-md);
+    margin: 20px 0;
+    border: 2px solid rgba(102, 126, 234, 0.15);
+}
+
+.key-levels-box h4 {
+    margin-bottom: 12px;
+    color: #667eea;
+}
+
+.key-levels-box ul {
+    list-style: none;
+}
+
+.key-levels-box li {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: var(--border-radius-sm);
+    border-left: 3px solid #667eea;
+}
+
+/* Quotex Action Box */
+.quotex-action-box {
+    margin-top: 30px;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.12) 0%, rgba(247, 147, 30, 0.12) 100%);
+    border-radius: var(--border-radius-lg);
+    text-align: center;
+    border: 2px dashed #FF6B35;
+}
+
+.quotex-info-box {
+    margin-top: 30px;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+    border-radius: var(--border-radius-lg);
+    border: 2px solid rgba(102, 126, 234, 0.15);
+}
+
+.quotex-info-box h3 {
+    margin-bottom: 16px;
+    color: #667eea;
+    font-size: 18px;
+}
+
+.quotex-info-box ul {
+    list-style: none;
+}
+
+.quotex-info-box li {
+    padding: 10px 0;
+    font-size: 15px;
+    color: var(--color-text-primary);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .quotex-sub-tabs {
+        flex-direction: column;
+    }
+    
+    .quotex-trade-info {
+        grid-template-columns: 1fr;
+    }
+    
+    .indicators-mini-grid {
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    }
+}

@@ -21,7 +21,8 @@ const translations = {
         aiAnalysis: 'تحليل ذكي',
         
         // Tabs
-        liveAnalysis: 'تحليل مباشر',
+        liveAnalysis: 'تحليل فوركس',
+        quotexAnalysis: 'تحليل Quotex',
         imageAnalysis: 'تحليل من صورة',
         
         // Live Analysis
@@ -33,6 +34,25 @@ const translations = {
         timeframeLabel: '⏱️ الفريم الزمني',
         analyzeNow: '🔍 تحليل الآن',
         analyzing: 'جاري التحليل بالذكاء الاصطناعي...',
+        
+        // Quotex Analysis
+        quotexTitle: '🎯 تحليل Quotex - الخيارات الثنائية',
+        quotexDesc: 'تحليل احترافي للخيارات الثنائية على منصة Quotex (OTC متاح 24/7)',
+        quotexPairLabel: '🌍 زوج العملة (OTC)',
+        quotexDurationLabel: '⏱️ مدة الصفقة',
+        quotex247: 'متاح 24/7',
+        quotexFast: 'صفقات سريعة',
+        quotexAccurate: 'توصيات دقيقة',
+        analyzeQuotex: '🎯 تحليل Quotex',
+        analyzingQuotex: 'جاري التحليل للخيارات الثنائية...',
+        quotexInfoTitle: '💡 معلومات مهمة',
+        quotexInfo1: '✓ أزواج OTC متاحة 24/7 حتى في نهاية الأسبوع',
+        quotexInfo2: '✓ التحليل مخصص للخيارات الثنائية (Up/Down)',
+        quotexInfo3: '✓ نسبة ربح ثابتة تصل إلى 95%',
+        quotexImageTitle: '📸 تحليل Quotex من صورة',
+        quotexImageDesc: 'ارفع صورة شارت Quotex للحصول على توصية UP/DOWN',
+        analyzeQuotexImage: '🎯 تحليل صورة Quotex',
+        analyzingQuotexImage: 'جاري تحليل صورة Quotex...',
         
         // Image Analysis
         imageTitle: '📸 تحليل من صورة الشارت',
@@ -110,7 +130,8 @@ const translations = {
         aiAnalysis: 'AI Analysis',
         
         // Tabs
-        liveAnalysis: 'Live Analysis',
+        liveAnalysis: 'Forex Analysis',
+        quotexAnalysis: 'Quotex Analysis',
         imageAnalysis: 'Chart Image Analysis',
         
         // Live Analysis

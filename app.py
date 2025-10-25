@@ -634,6 +634,128 @@ def activate_user_code():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/analyze_quotex', methods=['POST'])
+def analyze_quotex():
+    """Analyze Quotex Binary Options with specialized signals"""
+    if 'username' not in session:
+        return jsonify({'error': 'يرجى تسجيل الدخول أولاً'}), 401
+    
+    username = session['username']
+    
+    if username != 'sbaa1':
+        if not session.get('vip_activated'):
+            return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
+    
+    if not GEMINI_API_KEY:
+        return jsonify({'error': 'مفتاح Gemini API غير متوفر.'}), 500
+    
+    data = request.json
+    pair = data.get('pair') if data else None
+    duration = data.get('duration', '5') if data else '5'
+    
+    if not pair or pair not in FOREX_PAIRS:
+        return jsonify({'error': 'زوج عملات غير صحيح'}), 400
+    
+    pair_info = FOREX_PAIRS[pair]
+    
+    try:
+        forex_data = get_forex_data(pair_info['from'], pair_info['to'], '1min')
+    except Exception as e:
+        return jsonify({'error': f'فشل في جلب البيانات: {str(e)}'}), 500
+    
+    if not forex_data:
+        return jsonify({'error': 'لم يتم استلام بيانات'}), 500
+    
+    time_series_key = None
+    for key in forex_data.keys():
+        if 'Time Series' in key:
+            time_series_key = key
+            break
+    
+    if not time_series_key or time_series_key not in forex_data:
+        return jsonify({'error': 'بيانات غير متوفرة'}), 500
+    
+    prices_data = forex_data[time_series_key]
+    indicators = calculate_technical_indicators(prices_data)
+    
+    if not indicators:
+        return jsonify({'error': 'فشل في حساب المؤشرات'}), 500
+    
+    try:
+        current = indicators['current_price']
+        prev = indicators['prev_close']
+        price_change_pct = ((current - prev) / prev) * 100
+        
+        trend = "صاعد" if current > indicators['sma_20'] > indicators['sma_50'] else "هابط" if current < indicators['sma_20'] < indicators['sma_50'] else "عرضي"
+        rsi_zone = "تشبع بيعي" if indicators['rsi'] < 30 else "تشبع شرائي" if indicators['rsi'] > 70 else "محايد"
+        
+        prompt = f"""أنت خبير تداول الخيارات الثنائية على منصة Quotex. قدم توصية دقيقة للتداول.
+
+🎯 **بيانات السوق OTC:**
+• زوج العملة: {pair_info['name']} (OTC)
+• السعر الحالي: {current:.5f}
+• التغير: {price_change_pct:+.2f}%
+• مدة الصفقة المطلوبة: {duration} دقيقة
+
+📊 **المؤشرات الفنية:**
+• RSI: {indicators['rsi']:.2f} - {rsi_zone}
+• SMA 20: {indicators['sma_20']:.5f}
+• MACD: {indicators['macd']:.6f}
+• الاتجاه: {trend}
+
+💎 **المطلوب:**
+توصية للخيارات الثنائية على Quotex:
+- إشارة واضحة: UP أو DOWN أو انتظار
+- مناسبة لمدة {duration} دقيقة
+- نقطة دخول دقيقة
+- نسبة ثقة عالية
+
+🎯 **صيغة الرد (JSON فقط):**
+{{
+    "signal": "UP" أو "DOWN" أو "انتظار",
+    "confidence": نسبة الثقة من 0 إلى 100,
+    "entry_price": سعر الدخول الدقيق,
+    "duration": "{duration} دقيقة",
+    "expected_movement": "الحركة المتوقعة بالنقاط",
+    "key_levels": ["المستويات المهمة"],
+    "analysis": "تحليل مفصل باللغة العربية لماذا UP أو DOWN، مع ذكر المؤشرات الداعمة"
+}}"""
+
+        model = genai.GenerativeModel(
+            model_name='gemini-2.0-flash-exp',
+            generation_config={
+                "temperature": 0.2,
+                "response_mime_type": "application/json",
+            },
+            system_instruction="""أنت خبير الخيارات الثنائية على Quotex بخبرة 10+ سنوات.
+مهمتك: إعطاء إشارات UP/DOWN دقيقة للصفقات القصيرة (1-15 دقيقة).
+تجيد قراءة حركة السعر السريعة وتحديد نقاط الدخول المثالية."""
+        )
+        
+        response = model.generate_content(prompt)
+        
+        if response.text:
+            result = json.loads(response.text)
+        else:
+            return jsonify({'error': 'فشل في توليد التوصية'}), 500
+        
+        return jsonify({
+            'success': True,
+            'pair': pair,
+            'pair_name': pair_info['name'],
+            'duration': duration,
+            'indicators': indicators,
+            'signal': result
+        })
+    except Exception as e:
+        error_msg = str(e)
+        if 'quota' in error_msg or '429' in error_msg:
+            return jsonify({
+                'error': '⏰ وصلت للحد اليومي المجاني! انتظر دقيقة.'
+            }), 402
+        else:
+            return jsonify({'error': f'خطأ في التحليل: {error_msg}'}), 500
+
 @app.route('/api/subscription/status', methods=['GET'])
 def check_subscription_status():
     """Check user's VIP activation status"""

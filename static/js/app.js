@@ -59,6 +59,8 @@ function setupEventListeners() {
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
     document.getElementById('analyze-btn').addEventListener('click', handleAnalyze);
     document.getElementById('analyze-image-btn').addEventListener('click', handleAnalyzeImage);
+    document.getElementById('analyze-quotex-btn').addEventListener('click', handleAnalyzeQuotex);
+    document.getElementById('analyze-quotex-image-btn').addEventListener('click', handleAnalyzeQuotexImage);
     
     const activateBtn = document.getElementById('activate-btn');
     if (activateBtn) {
@@ -68,6 +70,12 @@ function setupEventListeners() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             switchTab(this.dataset.tab);
+        });
+    });
+    
+    document.querySelectorAll('.quotex-sub-tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            switchQuotexTab(this.dataset.quotexTab);
         });
     });
     
@@ -100,6 +108,48 @@ function setupEventListeners() {
             handleImageSelect(file);
         }
     });
+    
+    const quotexUploadArea = document.getElementById('quotex-upload-area');
+    const quotexImageInput = document.getElementById('quotex-image-input');
+    
+    quotexUploadArea.addEventListener('click', () => quotexImageInput.click());
+    
+    quotexUploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        quotexUploadArea.classList.add('dragover');
+    });
+    
+    quotexUploadArea.addEventListener('dragleave', () => {
+        quotexUploadArea.classList.remove('dragover');
+    });
+    
+    quotexUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        quotexUploadArea.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+            handleQuotexImageSelect(file);
+        }
+    });
+    
+    quotexImageInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            handleQuotexImageSelect(file);
+        }
+    });
+}
+
+function switchQuotexTab(tabName) {
+    document.querySelectorAll('.quotex-sub-tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelectorAll('.quotex-sub-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    document.querySelector(`[data-quotex-tab="${tabName}"]`).classList.add('active');
+    document.getElementById(`quotex-${tabName}-tab`).classList.add('active');
 }
 
 async function loadPairs() {
@@ -111,12 +161,18 @@ async function loadPairs() {
         
         const pairSelect = document.getElementById('pair-select');
         const timeframeSelect = document.getElementById('timeframe-select');
+        const quotexPairSelect = document.getElementById('quotex-pair-select');
         
         Object.keys(pairs).forEach(key => {
             const option = document.createElement('option');
             option.value = key;
             option.textContent = `${key} - ${pairs[key].name}`;
             pairSelect.appendChild(option);
+            
+            const quotexOption = document.createElement('option');
+            quotexOption.value = key;
+            quotexOption.textContent = `${key} (OTC) - ${pairs[key].name}`;
+            quotexPairSelect.appendChild(quotexOption);
         });
         
         Object.keys(timeframes).forEach(key => {
