@@ -6,18 +6,19 @@ from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, render_template, session
 from flask_cors import CORS
 import requests
-from openai import OpenAI
 import pandas as pd
 import yfinance as yf
 import database
+import google.generativeai as genai
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
 CORS(app)
 
-# Initialize OpenAI client
-client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
-ALPHA_VANTAGE_API_KEY = os.getenv('ALPHA_VANTAGE_API_KEY')
+# Initialize Google Gemini (مجاني 100%!)
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
 
 # User database (simple JSON file)
 USERS_FILE = 'users.json'
@@ -225,9 +226,9 @@ def calculate_technical_indicators(prices_data):
         return None
 
 def generate_ai_signal(pair_data, indicators, pair_name):
-    """Generate trading signal using OpenAI with professional strategies"""
-    if not os.getenv('OPENAI_API_KEY'):
-        raise ValueError("OpenAI API key not found. Please configure OPENAI_API_KEY in environment variables.")
+    """Generate trading signal using Google Gemini (مجاني 100%!)"""
+    if not GEMINI_API_KEY:
+        raise ValueError("مفتاح Gemini API غير متوفر. احصل عليه مجاناً من: https://aistudio.google.com/app/apikey")
     
     try:
         # Calculate additional analysis metrics
@@ -298,28 +299,26 @@ def generate_ai_signal(pair_data, indicators, pair_name):
     "analysis": "تحليل شامل ومفصل باللغة العربية يشرح: لماذا هذا القرار؟ ما هي الإشارات القوية؟ كيف ندير الصفقة؟"
 }}"""
 
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",  # أرخص 60x من gpt-4o! ($0.0004 بدلاً من $0.025)
-            messages=[
-                {
-                    "role": "system", 
-                    "content": """أنت خبير فوركس محترف بخبرة 15+ سنة. تجيد:
+        # استخدام Google Gemini 2.5 Flash (مجاني 100%!)
+        model = genai.GenerativeModel(
+            model_name='gemini-2.0-flash-exp',
+            generation_config={
+                "temperature": 0.2,
+                "response_mime_type": "application/json",
+            },
+            system_instruction="""أنت خبير فوركس محترف بخبرة 15+ سنة. تجيد:
 - التحليل الفني المتقدم (Price Action, SMC, ICT)
 - استراتيجيات التداول الناجحة
 - إدارة المخاطر الاحترافية
 - قراءة نفسية السوق
 
 مهمتك: إعطاء صفقات دقيقة وقوية مع تحليل شامل."""
-                },
-                {"role": "user", "content": prompt}
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.2
         )
         
-        content = response.choices[0].message.content
-        if content:
-            result = json.loads(content)
+        response = model.generate_content(prompt)
+        
+        if response.text:
+            result = json.loads(response.text)
         else:
             return None
         return result
@@ -371,8 +370,8 @@ def analyze():
         if not code or not database.check_code_validity(code, username):
             return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
     
-    if not os.getenv('OPENAI_API_KEY'):
-        return jsonify({'error': 'مفتاح OpenAI API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
+    if not GEMINI_API_KEY:
+        return jsonify({'error': 'مفتاح Gemini API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
     
     data = request.json
     pair = data.get('pair') if data else None
@@ -420,9 +419,9 @@ def analyze():
             return jsonify({'error': '⚠️ فشل في توليد التوصية. يرجى المحاولة لاحقاً.'}), 500
     except Exception as e:
         error_msg = str(e)
-        if 'insufficient_quota' in error_msg or '429' in error_msg:
+        if 'quota' in error_msg or '429' in error_msg:
             return jsonify({
-                'error': '💳 رصيد OpenAI غير كافٍ!\n\nيرجى إضافة رصيد في حساب OpenAI:\n• اذهب إلى: platform.openai.com/account/billing\n• أضف $1 = 2500 تحليل 🔥\n• النموذج المستخدم: GPT-4o-mini (اقتصادي جداً)\n\nالبيانات والمؤشرات حقيقية 100%، فقط التحليل بالـ AI يحتاج رصيد.'
+                'error': '⏰ وصلت للحد اليومي المجاني!\n\nGoogle Gemini مجاني:\n• 15 تحليل كل دقيقة 🔥\n• 1,500 تحليل كل يوم 💎\n\nانتظر دقيقة أو جرّب لاحقاً.\nالبيانات والمؤشرات حقيقية 100%!'
             }), 402
         else:
             return jsonify({'error': f'⚠️ خطأ في التحليل: {error_msg}'}), 500
@@ -441,8 +440,8 @@ def analyze_image():
     if 'username' not in session:
         return jsonify({'error': 'يرجى تسجيل الدخول أولاً'}), 401
     
-    if not os.getenv('OPENAI_API_KEY'):
-        return jsonify({'error': 'مفتاح OpenAI API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
+    if not GEMINI_API_KEY:
+        return jsonify({'error': 'مفتاح Gemini API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
     
     try:
         # Get image from request
@@ -663,16 +662,17 @@ if not os.path.exists(USERS_FILE):
     hashed_password = hash_password('sbaa123')
     save_users({'sbaa1': {'password': hashed_password, 'name': 'المستخدم الرئيسي'}})
 
-# Verify API keys are configured
-if not os.getenv('OPENAI_API_KEY'):
-    print("⚠️ WARNING: OPENAI_API_KEY not configured!")
+# Verify Gemini API key is configured
+if not GEMINI_API_KEY:
+    print("⚠️ تحذير: مفتاح Gemini API غير متوفر!")
+    print("📥 احصل عليه مجاناً من: https://aistudio.google.com/app/apikey")
 
 print("=" * 60)
 print("🦁 سبع - بوت تحليل الفوركس بالذكاء الاصطناعي")
 print("=" * 60)
 print(f"✓ {len(FOREX_PAIRS)} زوج فوركس متاح")
 print("✓ بيانات حقيقية 100% من Yahoo Finance")
-print("✓ تحليل بالذكاء الاصطناعي GPT-4")
+print("✓ تحليل بالذكاء الاصطناعي Google Gemini (مجاني!)")
 print("✓ نظام اشتراكات محمي")
 print("✓ تحليل الصور متاح")
 print("=" * 60)
