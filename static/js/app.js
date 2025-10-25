@@ -57,7 +57,11 @@ function setupEventListeners() {
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
     document.getElementById('analyze-btn').addEventListener('click', handleAnalyze);
     document.getElementById('analyze-image-btn').addEventListener('click', handleAnalyzeImage);
-    document.getElementById('activate-btn').addEventListener('click', handleActivation);
+    
+    const activateBtn = document.getElementById('activate-btn');
+    if (activateBtn) {
+        activateBtn.addEventListener('click', handleActivation);
+    }
     
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', function() {
