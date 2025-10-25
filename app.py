@@ -8,7 +8,7 @@ from flask_cors import CORS
 import requests
 import pandas as pd
 import yfinance as yf
-import database
+# database module removed - using simple VIP code instead
 import google.generativeai as genai
 from dotenv import load_dotenv
 
@@ -432,10 +432,9 @@ def analyze():
     
     username = session['username']
     
-    # Check subscription status (admin bypasses)
+    # Check activation code (admin bypasses)
     if username != 'sbaa1':
-        code = session.get('activation_code')
-        if not code or not database.check_code_validity(code, username):
+        if not session.get('vip_activated'):
             return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
     
     if not GEMINI_API_KEY:
@@ -514,10 +513,9 @@ def analyze_image():
     
     username = session['username']
     
-    # Check subscription status (admin bypasses)
+    # Check activation code (admin bypasses)
     if username != 'sbaa1':
-        code = session.get('activation_code')
-        if not code or not database.check_code_validity(code, username):
+        if not session.get('vip_activated'):
             return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
     
     if not GEMINI_API_KEY:
@@ -607,109 +605,38 @@ def analyze_image():
         print(f"Error analyzing image: {e}")
         return jsonify({'error': f'فشل في تحليل الصورة: {str(e)}'}), 500
 
-# ============ SUBSCRIPTION SYSTEM ENDPOINTS ============
+# ============ SIMPLE VIP ACTIVATION SYSTEM ============
 
-@app.route('/api/admin/codes', methods=['GET'])
-def get_all_codes():
-    """Admin: Get all activation codes"""
-    if 'username' not in session or session['username'] != 'sbaa1':
-        return jsonify({'error': 'غير مصرح'}), 403
-    
-    try:
-        codes = database.get_all_codes()
-        stats = database.get_usage_stats()
-        return jsonify({
-            'success': True,
-            'codes': codes,
-            'stats': stats
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-@app.route('/api/admin/codes/create', methods=['POST'])
-def create_code():
-    """Admin: Create new activation code"""
-    if 'username' not in session or session['username'] != 'sbaa1':
-        return jsonify({'error': 'غير مصرح'}), 403
-    
-    try:
-        data = request.json
-        duration_days = int(data.get('duration_days', 30))
-        max_uses = int(data.get('max_uses', 1))
-        notes = data.get('notes', '')
-        
-        code = database.create_activation_code(duration_days, max_uses, notes)
-        
-        return jsonify({
-            'success': True,
-            'code': code,
-            'message': 'تم إنشاء الكود بنجاح'
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-@app.route('/api/admin/codes/toggle', methods=['POST'])
-def toggle_code():
-    """Admin: Enable/Disable a code"""
-    if 'username' not in session or session['username'] != 'sbaa1':
-        return jsonify({'error': 'غير مصرح'}), 403
-    
-    try:
-        data = request.json
-        code = data.get('code')
-        
-        database.toggle_code_status(code)
-        
-        return jsonify({
-            'success': True,
-            'message': 'تم تغيير حالة الكود'
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-@app.route('/api/admin/codes/delete', methods=['POST'])
-def delete_code_admin():
-    """Admin: Delete a code"""
-    if 'username' not in session or session['username'] != 'sbaa1':
-        return jsonify({'error': 'غير مصرح'}), 403
-    
-    try:
-        data = request.json
-        code = data.get('code')
-        
-        database.delete_code(code)
-        
-        return jsonify({
-            'success': True,
-            'message': 'تم حذف الكود'
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+# VIP Access Code (same for everyone)
+VIP_ACCESS_CODE = 'SBAA_VIP_SINGALS_BOT'
 
 @app.route('/api/activate', methods=['POST'])
 def activate_user_code():
-    """User: Activate subscription code"""
+    """User: Activate VIP access with fixed code"""
     if 'username' not in session:
         return jsonify({'error': 'يجب تسجيل الدخول أولاً'}), 401
     
     try:
         data = request.json
         code = data.get('code', '').strip().upper()
-        username = session['username']
         
-        result = database.activate_code(code, username)
-        
-        if result['success']:
-            session['subscription_active'] = True
-            session['activation_code'] = code
-        
-        return jsonify(result)
+        if code == VIP_ACCESS_CODE:
+            session['vip_activated'] = True
+            return jsonify({
+                'success': True,
+                'message': 'تم تفعيل الاشتراك بنجاح! 🎉'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': 'كود التفعيل غير صحيح'
+            })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/subscription/status', methods=['GET'])
 def check_subscription_status():
-    """Check user's subscription status"""
+    """Check user's VIP activation status"""
     if 'username' not in session:
         return jsonify({'active': False}), 200
     
@@ -724,13 +651,11 @@ def check_subscription_status():
                 'message': 'حساب المدير'
             })
         
-        # Check if user has activation code in session
-        code = session.get('activation_code')
-        if code and database.check_code_validity(code, username):
+        # Check if user activated VIP code
+        if session.get('vip_activated'):
             return jsonify({
                 'active': True,
-                'code': code,
-                'message': 'اشتراك فعال'
+                'message': 'اشتراك VIP فعال'
             })
         
         return jsonify({
@@ -740,38 +665,6 @@ def check_subscription_status():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-# Admin access password (VIP0)
-ADMIN_ACCESS_PASSWORD = 'VIP0'
-
-@app.route('/admin')
-def admin_panel():
-    """Admin panel page - ONLY for sbaa1 + VIP0 password"""
-    if 'username' not in session:
-        return jsonify({'error': 'غير مصرح - يجب تسجيل الدخول'}), 403
-    
-    if session['username'] != 'sbaa1':
-        return jsonify({'error': 'غير مصرح - هذه الصفحة للمدير فقط'}), 403
-    
-    # Check if admin has entered VIP0 password
-    if not session.get('admin_access_granted'):
-        return render_template('admin_login.html')
-    
-    return render_template('admin.html')
-
-@app.route('/api/admin/verify_access', methods=['POST'])
-def verify_admin_access():
-    """Verify VIP0 password for admin access"""
-    if 'username' not in session or session['username'] != 'sbaa1':
-        return jsonify({'success': False, 'message': 'غير مصرح'}), 403
-    
-    data = request.json
-    password = data.get('password', '')
-    
-    if password == ADMIN_ACCESS_PASSWORD:
-        session['admin_access_granted'] = True
-        return jsonify({'success': True, 'message': 'تم التحقق بنجاح'})
-    else:
-        return jsonify({'success': False, 'message': 'كلمة المرور غير صحيحة'})
 
 # Initialize users file if not exists with hashed password (runs on import)
 if not os.path.exists(USERS_FILE):
