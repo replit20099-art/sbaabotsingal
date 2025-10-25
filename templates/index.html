@@ -209,6 +209,23 @@
                                 </select>
                             </div>
                         </div>
+                        
+                        <div class="form-group">
+                            <label data-translate="strategyLabel">📊 استراتيجية التداول</label>
+                            <select id="strategy-select" class="form-control">
+                                <option value="auto" data-translate="strategyAuto">تلقائي - اختيار أفضل استراتيجية</option>
+                                <option value="trend_following" data-translate="strategyTrend">Trend Following - متابعة الاتجاه</option>
+                                <option value="mean_reversion" data-translate="strategyMean">Mean Reversion - العودة للمتوسط</option>
+                                <option value="breakout" data-translate="strategyBreakout">Breakout - الاختراق</option>
+                                <option value="swing_trading" data-translate="strategySwing">Swing Trading - التداول المتأرجح</option>
+                                <option value="price_action" data-translate="strategyPrice">Price Action - حركة السعر</option>
+                                <option value="scalping" data-translate="strategyScalping">Scalping - سكالبينج</option>
+                                <option value="chart_pattern" data-translate="strategyPattern">Chart Patterns - أنماط الشارت</option>
+                                <option value="carry_trade" data-translate="strategyCarry">Carry Trade - التجارة بالفائدة</option>
+                                <option value="global_macro" data-translate="strategyMacro">Global Macro - الماكرو العالمية</option>
+                                <option value="statistical_arbitrage" data-translate="strategyStat">Statistical Arbitrage - المراجحة الإحصائية</option>
+                            </select>
+                        </div>
 
                         <button id="analyze-btn" class="btn btn-primary btn-large">
                             <span data-translate="analyzeNow">🔍 تحليل الآن</span>
@@ -278,6 +295,19 @@
                                         <option value="15">15 دقيقة</option>
                                     </select>
                                 </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label data-translate="strategyLabel">📊 استراتيجية التداول</label>
+                                <select id="quotex-strategy-select" class="form-control">
+                                    <option value="auto" data-translate="strategyAuto">تلقائي - اختيار أفضل استراتيجية</option>
+                                    <option value="trend_following" data-translate="strategyTrend">Trend Following - متابعة الاتجاه</option>
+                                    <option value="mean_reversion" data-translate="strategyMean">Mean Reversion - العودة للمتوسط</option>
+                                    <option value="breakout" data-translate="strategyBreakout">Breakout - الاختراق</option>
+                                    <option value="price_action" data-translate="strategyPrice">Price Action - حركة السعر</option>
+                                    <option value="scalping" data-translate="strategyScalping">Scalping - سكالبينج</option>
+                                    <option value="chart_pattern" data-translate="strategyPattern">Chart Patterns - أنماط الشارت</option>
+                                </select>
                             </div>
 
                             <button id="analyze-quotex-btn" class="btn btn-primary btn-large">

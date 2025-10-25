@@ -1,6 +1,7 @@
 async function handleAnalyzeQuotex() {
     const pair = document.getElementById('quotex-pair-select').value;
     const duration = document.getElementById('quotex-duration-select').value;
+    const strategy = document.getElementById('quotex-strategy-select').value;
     
     if (!pair || !duration) {
         alert('يرجى اختيار زوج العملة ومدة الصفقة');
@@ -21,7 +22,7 @@ async function handleAnalyzeQuotex() {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ pair, duration })
+            body: JSON.stringify({ pair, duration, strategy })
         });
         
         const data = await response.json();
@@ -76,7 +77,7 @@ function displayQuotexResults(data) {
             
             <div class="result-header">
                 <h3>${escapeHtml(data.pair_name)} (OTC)</h3>
-                <div class="signal-badge ${signalClass} quotex-signal">${signalText}</div>
+                <div class="signal-badge ${signalClass} quotex-signal">${escapeHtml(signalText)}</div>
             </div>
             
             <div class="confidence-bar">
@@ -263,7 +264,7 @@ function displayQuotexImageResults(analysis) {
             
             <div class="result-header">
                 <h3>${escapeHtml(analysis.pair || 'تحليل Quotex من صورة')}</h3>
-                <div class="signal-badge ${signalClass} quotex-signal">${signalText}</div>
+                <div class="signal-badge ${signalClass} quotex-signal">${escapeHtml(signalText)}</div>
             </div>
             
             <div class="confidence-bar">
@@ -309,5 +310,7 @@ function displayQuotexImageResults(analysis) {
         </div>
     `;
     
-    results.classList.add('active');
+    setTimeout(() => {
+        results.classList.add('active');
+    }, 100);
 }

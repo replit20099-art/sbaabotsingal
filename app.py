@@ -74,6 +74,64 @@ TIMEFRAMES = {
     'monthly': {'interval': 'monthly', 'name': 'شهري'},
 }
 
+TRADING_STRATEGIES = {
+    'auto': {
+        'name_ar': 'تلقائي - اختيار أفضل استراتيجية',
+        'name_en': 'Auto - Best Strategy',
+        'focus': 'دع AI يختار أفضل استراتيجية حسب السوق'
+    },
+    'trend_following': {
+        'name_ar': 'Trend Following - متابعة الاتجاه',
+        'name_en': 'Trend Following',
+        'focus': 'تتبع الاتجاه باستخدام المتوسطات المتحركة وMACD. شراء في الاتجاه الصاعد، بيع في الهابط.'
+    },
+    'mean_reversion': {
+        'name_ar': 'Mean Reversion - العودة للمتوسط',
+        'name_en': 'Mean Reversion',
+        'focus': 'العودة للمتوسط بعد الانحراف. استخدم RSI و Bollinger Bands لتحديد مناطق التشبع.'
+    },
+    'breakout': {
+        'name_ar': 'Breakout - الاختراق',
+        'name_en': 'Breakout',
+        'focus': 'كسر مستويات الدعم/المقاومة بحجم تداول قوي. دخول بعد تأكيد الاختراق.'
+    },
+    'swing_trading': {
+        'name_ar': 'Swing Trading - التداول المتأرجح',
+        'name_en': 'Swing Trading',
+        'focus': 'التقاط التأرجحات متوسطة المدى باستخدام فيبوناتشي والأنماط.'
+    },
+    'price_action': {
+        'name_ar': 'Price Action - حركة السعر',
+        'name_en': 'Price Action',
+        'focus': 'قراءة الشموع اليابانية والأنماط (Pin Bar, Engulfing) بدون مؤشرات.'
+    },
+    'scalping': {
+        'name_ar': 'Scalping - سكالبينج',
+        'name_en': 'Scalping',
+        'focus': 'صفقات سريعة جداً (دقائق) لأرباح صغيرة متكررة. سبريد منخفض مطلوب.'
+    },
+    'chart_pattern': {
+        'name_ar': 'Chart Patterns - أنماط الشارت',
+        'name_en': 'Chart Patterns',
+        'focus': 'أنماط كلاسيكية: Head & Shoulders, Double Top/Bottom, Triangles, Flags.'
+    },
+    'carry_trade': {
+        'name_ar': 'Carry Trade - التجارة بالفائدة',
+        'name_en': 'Carry Trade',
+        'focus': 'الاستفادة من فروق أسعار الفائدة. شراء عملة عالية الفائدة وبيع منخفضة.'
+    },
+    'global_macro': {
+        'name_ar': 'Global Macro - الماكرو العالمية',
+        'name_en': 'Global Macro',
+        'focus': 'تحليل الاقتصاد الكلي والأحداث الجيوسياسية والبيانات الاقتصادية.'
+    },
+    'statistical_arbitrage': {
+        'name_ar': 'Statistical Arbitrage - المراجحة الإحصائية',
+        'name_en': 'Statistical Arbitrage',
+        'focus': 'نماذج رياضية وإحصائية للعثور على فرص بناءً على الارتباطات.'
+    }
+}
+
 def hash_password(password):
     """Hash password using SHA256"""
     return hashlib.sha256(password.encode()).hexdigest()
@@ -277,7 +335,7 @@ def get_market_open_time():
     
     return next_open.isoformat()
 
-def generate_ai_signal(pair_data, indicators, pair_name, otc_mode=False):
+def generate_ai_signal(pair_data, indicators, pair_name, otc_mode=False, strategy='auto'):
     """Generate trading signal using Google Gemini (مجاني 100%!)"""
     if not GEMINI_API_KEY:
         raise ValueError("مفتاح Gemini API غير متوفر. احصل عليه مجاناً من: https://aistudio.google.com/app/apikey")
@@ -302,7 +360,15 @@ def generate_ai_signal(pair_data, indicators, pair_name, otc_mode=False):
         if otc_mode:
             otc_notice = "\n\n🔄 **وضع OTC نشط** - هذا التحليل لتداول OTC على منصة Quotex (متاح 24/7)\n• السوق العادي مغلق، لكن أزواج OTC متاحة\n• نفس الاستراتيجيات والتحليل الاحترافي\n• يمكن التداول في أي وقت على Quotex\n"
         
-        prompt = f"""أنت خبير تحليل فوركس محترف وخبير استراتيجيات تداول. استخدم أقوى الاستراتيجيات لتحليل هذه البيانات وإعطاء صفقة جبارة.{otc_notice}
+        # Strategy guidance
+        strategy_guidance = ""
+        if strategy != 'auto':
+            if strategy in TRADING_STRATEGIES:
+                strategy_guidance = f"\n\n🎯 **الاستراتيجية المطلوبة**: {TRADING_STRATEGIES[strategy]['name_ar']}\n{TRADING_STRATEGIES[strategy]['focus']}\nركز التحليل على هذه الاستراتيجية فقط!"
+        else:
+            strategy_guidance = "\n\n🎯 اختر أفضل استراتيجية من القائمة حسب ظروف السوق"
+        
+        prompt = f"""أنت خبير تحليل فوركس محترف وخبير استراتيجيات تداول. استخدم أقوى الاستراتيجيات لتحليل هذه البيانات وإعطاء صفقة جبارة.{otc_notice}{strategy_guidance}
 
 🔍 **بيانات السوق الحالية:**
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -443,6 +509,7 @@ def analyze():
     data = request.json
     pair = data.get('pair') if data else None
     timeframe = data.get('timeframe', '5min') if data else '5min'
+    strategy = data.get('strategy', 'auto') if data else 'auto'
     
     if not pair or pair not in FOREX_PAIRS:
         return jsonify({'error': 'زوج عملات غير صحيح'}), 400
@@ -483,7 +550,7 @@ def analyze():
     
     # Generate AI signal with OTC mode if market is closed
     try:
-        signal = generate_ai_signal(forex_data, indicators, pair_info['name'], otc_mode=market_closed)
+        signal = generate_ai_signal(forex_data, indicators, pair_info['name'], otc_mode=market_closed, strategy=strategy)
         
         if not signal:
             return jsonify({'error': '⚠️ فشل في توليد التوصية. يرجى المحاولة لاحقاً.'}), 500
@@ -652,6 +719,7 @@ def analyze_quotex():
     data = request.json
     pair = data.get('pair') if data else None
     duration = data.get('duration', '5') if data else '5'
+    strategy = data.get('strategy', 'auto') if data else 'auto'
     
     if not pair or pair not in FOREX_PAIRS:
         return jsonify({'error': 'زوج عملات غير صحيح'}), 400
@@ -689,7 +757,15 @@ def analyze_quotex():
         trend = "صاعد" if current > indicators['sma_20'] > indicators['sma_50'] else "هابط" if current < indicators['sma_20'] < indicators['sma_50'] else "عرضي"
         rsi_zone = "تشبع بيعي" if indicators['rsi'] < 30 else "تشبع شرائي" if indicators['rsi'] > 70 else "محايد"
         
-        prompt = f"""أنت خبير تداول الخيارات الثنائية على منصة Quotex. قدم توصية دقيقة للتداول.
+        # Strategy guidance for Quotex
+        strategy_guidance = ""
+        if strategy != 'auto':
+            if strategy in TRADING_STRATEGIES:
+                strategy_guidance = f"\n\n🎯 **الاستراتيجية المطلوبة**: {TRADING_STRATEGIES[strategy]['name_ar']}\n{TRADING_STRATEGIES[strategy]['focus']}\nركز التحليل على هذه الاستراتيجية فقط!"
+        else:
+            strategy_guidance = "\n\n🎯 اختر أفضل استراتيجية من القائمة حسب ظروف السوق"
+        
+        prompt = f"""أنت خبير تداول الخيارات الثنائية على منصة Quotex. قدم توصية دقيقة للتداول.{strategy_guidance}
 
 🎯 **بيانات السوق OTC:**
 • زوج العملة: {pair_info['name']} (OTC)

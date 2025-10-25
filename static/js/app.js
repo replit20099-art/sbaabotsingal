@@ -251,6 +251,7 @@ async function handleLogout() {
 async function handleAnalyze() {
     const pair = document.getElementById('pair-select').value;
     const timeframe = document.getElementById('timeframe-select').value;
+    const strategy = document.getElementById('strategy-select').value;
     
     if (!pair || !timeframe) {
         alert('يرجى اختيار زوج العملة والفريم الزمني');
@@ -271,7 +272,7 @@ async function handleAnalyze() {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ pair, timeframe })
+            body: JSON.stringify({ pair, timeframe, strategy })
         });
         
         const data = await response.json();
