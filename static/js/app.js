@@ -481,20 +481,26 @@ async function checkSubscriptionStatus() {
         const subscriptionStatus = document.getElementById('subscription-status');
         const adminPanelLink = document.getElementById('admin-panel-link');
         
+        // Always hide admin link first (security)
+        adminPanelLink.style.display = 'none';
+        
         if (data.active) {
             activationPanel.style.display = 'none';
             subscriptionStatus.style.display = 'block';
             
-            if (data.is_admin) {
+            // Only show admin panel for admin user
+            if (data.is_admin === true) {
                 adminPanelLink.style.display = 'block';
             }
         } else {
+            // User needs to activate subscription
             activationPanel.style.display = 'block';
             subscriptionStatus.style.display = 'none';
-            adminPanelLink.style.display = 'none';
         }
     } catch (error) {
         console.error('Error checking subscription:', error);
+        // On error, hide everything for security
+        document.getElementById('admin-panel-link').style.display = 'none';
     }
 }
 

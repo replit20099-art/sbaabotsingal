@@ -640,9 +640,13 @@ def check_subscription_status():
 
 @app.route('/admin')
 def admin_panel():
-    """Admin panel page"""
-    if 'username' not in session or session['username'] != 'sbaa1':
-        return render_template('index.html')
+    """Admin panel page - ONLY for sbaa1"""
+    if 'username' not in session:
+        return jsonify({'error': 'غير مصرح - يجب تسجيل الدخول'}), 403
+    
+    if session['username'] != 'sbaa1':
+        return jsonify({'error': 'غير مصرح - هذه الصفحة للمدير فقط'}), 403
+    
     return render_template('admin.html')
 
 if __name__ == '__main__':
