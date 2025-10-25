@@ -608,7 +608,7 @@ def analyze_image():
 # ============ SIMPLE VIP ACTIVATION SYSTEM ============
 
 # VIP Access Code (same for everyone)
-VIP_ACCESS_CODE = 'SBAA_VIP_SINGALS_BOT'
+VIP_ACCESS_CODE = 'SBAA_VIP_SINGALS'
 
 @app.route('/api/activate', methods=['POST'])
 def activate_user_code():
