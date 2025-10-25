@@ -732,16 +732,38 @@ def check_subscription_status():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+# Admin access password (VIP0)
+ADMIN_ACCESS_PASSWORD = 'VIP0'
+
 @app.route('/admin')
 def admin_panel():
-    """Admin panel page - ONLY for sbaa1"""
+    """Admin panel page - ONLY for sbaa1 + VIP0 password"""
     if 'username' not in session:
         return jsonify({'error': 'غير مصرح - يجب تسجيل الدخول'}), 403
     
     if session['username'] != 'sbaa1':
         return jsonify({'error': 'غير مصرح - هذه الصفحة للمدير فقط'}), 403
     
+    # Check if admin has entered VIP0 password
+    if not session.get('admin_access_granted'):
+        return render_template('admin_login.html')
+    
     return render_template('admin.html')
+
+@app.route('/api/admin/verify_access', methods=['POST'])
+def verify_admin_access():
+    """Verify VIP0 password for admin access"""
+    if 'username' not in session or session['username'] != 'sbaa1':
+        return jsonify({'success': False, 'message': 'غير مصرح'}), 403
+    
+    data = request.json
+    password = data.get('password', '')
+    
+    if password == ADMIN_ACCESS_PASSWORD:
+        session['admin_access_granted'] = True
+        return jsonify({'success': True, 'message': 'تم التحقق بنجاح'})
+    else:
+        return jsonify({'success': False, 'message': 'كلمة المرور غير صحيحة'})
 
 # Initialize users file if not exists with hashed password (runs on import)
 if not os.path.exists(USERS_FILE):
