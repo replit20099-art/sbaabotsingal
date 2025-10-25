@@ -16,8 +16,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.urandom(24)
-CORS(app)
+# Use fixed secret key from environment or generate once
+app.secret_key = os.getenv('SECRET_KEY', 'sbaa-vip-forex-bot-2025-secret-key-permanent')
+app.config['SESSION_TYPE'] = 'filesystem'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+CORS(app, supports_credentials=True)
 
 # Initialize Google Gemini (مجاني 100%!)
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
@@ -466,6 +469,7 @@ def login():
     hashed_password = hash_password(password)
     
     if username in users and users[username]['password'] == hashed_password:
+        session.permanent = True
         session['username'] = username
         return jsonify({'success': True, 'message': 'تم تسجيل الدخول بنجاح', 'name': users[username]['name']})
     else:
@@ -688,6 +692,7 @@ def activate_user_code():
         code = data.get('code', '').strip().upper()
         
         if code == VIP_ACCESS_CODE:
+            session.permanent = True
             session['vip_activated'] = True
             return jsonify({
                 'success': True,
