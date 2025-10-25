@@ -234,6 +234,16 @@ async function handleAnalyze() {
     }
 }
 
+function escapeHtml(unsafe) {
+    if (unsafe === null || unsafe === undefined) return '';
+    return String(unsafe)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
 function displayResults(data) {
     const results = document.getElementById('results');
     const signal = data.signal;
@@ -254,13 +264,13 @@ function displayResults(data) {
         <div class="result-card">
             ${otcNotice}
             <div class="result-header">
-                <h3>${data.pair_name} - ${data.timeframe}</h3>
-                <div class="signal-badge ${signalClass}">${signal.signal}</div>
+                <h3>${escapeHtml(data.pair_name)} - ${escapeHtml(data.timeframe)}</h3>
+                <div class="signal-badge ${signalClass}">${escapeHtml(signal.signal)}</div>
             </div>
             
             <div class="confidence-bar">
-                <div class="confidence-fill" style="width: ${signal.confidence}%">
-                    نسبة الثقة: ${signal.confidence}%
+                <div class="confidence-fill" style="width: ${parseFloat(signal.confidence)}%">
+                    نسبة الثقة: ${escapeHtml(signal.confidence)}%
                 </div>
             </div>
             
@@ -287,33 +297,33 @@ function displayResults(data) {
                 <h4 style="margin-bottom: 15px; color: #667eea;">📊 معلومات الصفقة</h4>
                 <div class="trade-row">
                     <label>سعر الدخول:</label>
-                    <div class="value">${signal.entry_price}</div>
+                    <div class="value">${escapeHtml(signal.entry_price)}</div>
                 </div>
                 <div class="trade-row">
                     <label>وقف الخسارة:</label>
-                    <div class="value" style="color: #e74c3c;">${signal.stop_loss}</div>
+                    <div class="value" style="color: #e74c3c;">${escapeHtml(signal.stop_loss)}</div>
                 </div>
                 <div class="trade-row">
                     <label>الهدف الأول:</label>
-                    <div class="value" style="color: #2ecc71;">${signal.take_profit_1}</div>
+                    <div class="value" style="color: #2ecc71;">${escapeHtml(signal.take_profit_1)}</div>
                 </div>
                 <div class="trade-row">
                     <label>الهدف الثاني:</label>
-                    <div class="value" style="color: #2ecc71;">${signal.take_profit_2}</div>
+                    <div class="value" style="color: #2ecc71;">${escapeHtml(signal.take_profit_2)}</div>
                 </div>
                 <div class="trade-row">
                     <label>الهدف الثالث:</label>
-                    <div class="value" style="color: #2ecc71;">${signal.take_profit_3}</div>
+                    <div class="value" style="color: #2ecc71;">${escapeHtml(signal.take_profit_3)}</div>
                 </div>
                 <div class="trade-row">
                     <label>نسبة المخاطرة/العائد:</label>
-                    <div class="value">${signal.risk_reward}</div>
+                    <div class="value">${escapeHtml(signal.risk_reward)}</div>
                 </div>
             </div>
             
             <div class="analysis-text">
                 <h4 style="margin-bottom: 15px; color: #667eea;">📝 التحليل التفصيلي</h4>
-                <p>${signal.analysis}</p>
+                <p>${escapeHtml(signal.analysis)}</p>
             </div>
         </div>
     `;
@@ -407,7 +417,7 @@ function displayImageResults(analysis) {
                     <span class="info-icon">⏱️</span>
                     <div class="info-content">
                         <label>مدة الصفقة المقترحة</label>
-                        <div class="info-value">${analysis.trade_duration}</div>
+                        <div class="info-value">${escapeHtml(analysis.trade_duration)}</div>
                     </div>
                 </div>
             </div>
@@ -419,7 +429,7 @@ function displayImageResults(analysis) {
                     <span class="info-icon">💻</span>
                     <div class="info-content">
                         <label>المنصة المكتشفة</label>
-                        <div class="info-value">${analysis.platform_name}</div>
+                        <div class="info-value">${escapeHtml(analysis.platform_name)}</div>
                     </div>
                 </div>
             </div>
@@ -432,7 +442,7 @@ function displayImageResults(analysis) {
             <div class="patterns-list">
                 <h4>🎯 الأنماط المكتشفة</h4>
                 <ul>
-                    ${analysis.patterns.map(p => `<li>${p}</li>`).join('')}
+                    ${analysis.patterns.map(p => `<li>${escapeHtml(p)}</li>`).join('')}
                 </ul>
             </div>
         `;
@@ -444,7 +454,7 @@ function displayImageResults(analysis) {
             <div class="levels-list">
                 <h4>📉 مستويات الدعم</h4>
                 <ul>
-                    ${analysis.support_levels.map(l => `<li>${l}</li>`).join('')}
+                    ${analysis.support_levels.map(l => `<li>${escapeHtml(l)}</li>`).join('')}
                 </ul>
             </div>
         `;
@@ -456,7 +466,7 @@ function displayImageResults(analysis) {
             <div class="levels-list">
                 <h4>📈 مستويات المقاومة</h4>
                 <ul>
-                    ${analysis.resistance_levels.map(l => `<li>${l}</li>`).join('')}
+                    ${analysis.resistance_levels.map(l => `<li>${escapeHtml(l)}</li>`).join('')}
                 </ul>
             </div>
         `;
@@ -467,13 +477,13 @@ function displayImageResults(analysis) {
             ${platformBadgeHTML}
             
             <div class="result-header">
-                <h3>${analysis.pair || 'تحليل الصورة'} - ${analysis.timeframe || 'غير محدد'}</h3>
-                <div class="signal-badge ${signalClass}">${analysis.signal}</div>
+                <h3>${escapeHtml(analysis.pair || 'تحليل الصورة')} - ${escapeHtml(analysis.timeframe || 'غير محدد')}</h3>
+                <div class="signal-badge ${signalClass}">${escapeHtml(analysis.signal)}</div>
             </div>
             
             <div class="confidence-bar">
-                <div class="confidence-fill" style="width: ${analysis.confidence}%">
-                    نسبة الثقة: ${analysis.confidence}%
+                <div class="confidence-fill" style="width: ${parseFloat(analysis.confidence)}%">
+                    نسبة الثقة: ${escapeHtml(analysis.confidence)}%
                 </div>
             </div>
             
@@ -489,7 +499,7 @@ function displayImageResults(analysis) {
             ${analysis.trend ? `
             <div class="indicator-box" style="margin-bottom: 20px;">
                 <label>الاتجاه العام</label>
-                <div class="value">${analysis.trend}</div>
+                <div class="value">${escapeHtml(analysis.trend)}</div>
             </div>
             ` : ''}
             
@@ -497,33 +507,33 @@ function displayImageResults(analysis) {
                 <h4 style="margin-bottom: 15px; color: #667eea;">📊 معلومات الصفقة</h4>
                 <div class="trade-row">
                     <label>سعر الدخول:</label>
-                    <div class="value">${analysis.entry_price}</div>
+                    <div class="value">${escapeHtml(analysis.entry_price)}</div>
                 </div>
                 <div class="trade-row">
                     <label>وقف الخسارة:</label>
-                    <div class="value" style="color: #e74c3c;">${analysis.stop_loss}</div>
+                    <div class="value" style="color: #e74c3c;">${escapeHtml(analysis.stop_loss)}</div>
                 </div>
                 <div class="trade-row">
                     <label>الهدف الأول:</label>
-                    <div class="value" style="color: #2ecc71;">${analysis.take_profit_1}</div>
+                    <div class="value" style="color: #2ecc71;">${escapeHtml(analysis.take_profit_1)}</div>
                 </div>
                 <div class="trade-row">
                     <label>الهدف الثاني:</label>
-                    <div class="value" style="color: #2ecc71;">${analysis.take_profit_2}</div>
+                    <div class="value" style="color: #2ecc71;">${escapeHtml(analysis.take_profit_2)}</div>
                 </div>
                 <div class="trade-row">
                     <label>الهدف الثالث:</label>
-                    <div class="value" style="color: #2ecc71;">${analysis.take_profit_3}</div>
+                    <div class="value" style="color: #2ecc71;">${escapeHtml(analysis.take_profit_3)}</div>
                 </div>
                 <div class="trade-row">
                     <label>نسبة المخاطرة/العائد:</label>
-                    <div class="value">${analysis.risk_reward}</div>
+                    <div class="value">${escapeHtml(analysis.risk_reward)}</div>
                 </div>
             </div>
             
             <div class="analysis-text">
                 <h4 style="margin-bottom: 15px; color: #667eea;">📝 التحليل التفصيلي</h4>
-                <p>${analysis.analysis}</p>
+                <p>${escapeHtml(analysis.analysis)}</p>
             </div>
         </div>
     `;
