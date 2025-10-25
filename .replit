@@ -12,7 +12,7 @@ language = "python3"
 requiredFiles = [".replit", "replit.nix"]
 
 [deployment]
-run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "app:app"]
+run = ["gunicorn", "--bind=0.0.0.0:5000", "--reuse-port", "--workers=2", "app:app"]
 deploymentTarget = "autoscale"
 
 [agent]
@@ -47,13 +47,13 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 36569
-externalPort = 3002
-
-[[ports]]
 localPort = 36933
 externalPort = 3001
 
 [[ports]]
 localPort = 43171
 externalPort = 3000
+
+[[ports]]
+localPort = 46563
+externalPort = 3002
