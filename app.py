@@ -649,24 +649,25 @@ def admin_panel():
     
     return render_template('admin.html')
 
+# Initialize users file if not exists with hashed password (runs on import)
+if not os.path.exists(USERS_FILE):
+    hashed_password = hash_password('sbaa123')
+    save_users({'sbaa1': {'password': hashed_password, 'name': 'المستخدم الرئيسي'}})
+
+# Verify API keys are configured
+if not os.getenv('OPENAI_API_KEY'):
+    print("⚠️ WARNING: OPENAI_API_KEY not configured!")
+
+print("=" * 60)
+print("🦁 سبع - بوت تحليل الفوركس بالذكاء الاصطناعي")
+print("=" * 60)
+print(f"✓ {len(FOREX_PAIRS)} زوج فوركس متاح")
+print("✓ بيانات حقيقية 100% من Yahoo Finance")
+print("✓ تحليل بالذكاء الاصطناعي GPT-4")
+print("✓ نظام اشتراكات محمي")
+print("✓ تحليل الصور متاح")
+print("=" * 60)
+
 if __name__ == '__main__':
-    # Verify API keys are configured
-    if not os.getenv('OPENAI_API_KEY'):
-        print("WARNING: OPENAI_API_KEY not found in environment variables!")
-    
-    # Initialize users file if not exists with hashed password
-    if not os.path.exists(USERS_FILE):
-        hashed_password = hash_password('sbaa123')
-        save_users({'sbaa1': {'password': hashed_password, 'name': 'المستخدم الرئيسي'}})
-    
-    print("=" * 60)
-    print("🦁 سبع - بوت تحليل الفوركس بالذكاء الاصطناعي")
-    print("=" * 60)
-    print(f"✓ {len(FOREX_PAIRS)} زوج فوركس متاح")
-    print("✓ بيانات حقيقية 100% من Yahoo Finance")
-    print("✓ تحليل بالذكاء الاصطناعي GPT-4")
-    print("✓ نظام اشتراكات محمي")
-    print("✓ تحليل الصور متاح")
-    print("=" * 60)
-    
+    # Development server only
     app.run(host='0.0.0.0', port=5000, debug=False)
