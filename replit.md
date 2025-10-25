@@ -61,8 +61,8 @@
 
 ## التقنيات المستخدمة
 - Python 3.11 + Flask
-- OpenAI GPT-4 & GPT-4 Vision
-- Alpha Vantage API
+- OpenAI GPT-4o-mini (اقتصادي - $0.0004 لكل تحليل!)
+- Yahoo Finance API (مجاني 100%)
 - Pandas للتحليل الفني
 - SHA256 لتشفير كلمات المرور
 

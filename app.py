@@ -299,7 +299,7 @@ def generate_ai_signal(pair_data, indicators, pair_name):
 }}"""
 
         response = client.chat.completions.create(
-            model="gpt-4o",
+            model="gpt-4o-mini",  # أرخص 60x من gpt-4o! ($0.0004 بدلاً من $0.025)
             messages=[
                 {
                     "role": "system", 
