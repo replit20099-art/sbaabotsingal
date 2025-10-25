@@ -72,18 +72,20 @@ const translations = {
         technicalSupport: 'الدعم الفني',
         
         // Market Status
-        marketClosedTitle: '🔒 سوق الفوركس مغلق - عطلة نهاية الأسبوع',
-        marketClosedDesc: 'الأسواق مغلقة. ستفتح يوم الاثنين الساعة 12 صباحاً بتوقيت غرينتش',
-        otcTitle: '✨ لكن يمكنك التداول الآن على OTC في منصة Quotex!',
-        otcPairs: '20+ زوج عملات متاح',
+        otcModeTitle: '🔄 وضع OTC نشط - سوق الفوركس مغلق',
+        otcModeDesc: '✨ التحليلات الآن لأزواج OTC في Quotex (متاح 24/7)',
+        otcModeNote: 'يمكنك الحصول على تحليلات الآن! نفس الجودة، نفس الاحترافية',
+        otcPairs: '28+ زوج عملات متاح',
         otc247: 'يعمل 24/7 (حتى في العطل)',
-        otcMinDeposit: 'ابدأ بـ $10 فقط',
+        otcSameQuality: 'نفس التحليل الاحترافي',
         tradeNowQuotex: '🚀 تداول الآن على Quotex',
-        marketOpensIn: 'السوق يفتح خلال:',
-        days: 'يوم',
-        hours: 'ساعة',
-        minutes: 'دقيقة',
-        seconds: 'ثانية'
+        marketOpensIn: 'السوق العادي يفتح خلال:',
+        otcModeBadge: 'OTC',
+        otcRecommendation: 'توصية OTC - متاح للتداول 24/7 على Quotex',
+        days: 'د',
+        hours: 'س',
+        minutes: 'ق',
+        seconds: 'ث'
     },
     
     en: {
@@ -159,18 +161,20 @@ const translations = {
         technicalSupport: 'Technical Support',
         
         // Market Status
-        marketClosedTitle: '🔒 Forex Market Closed - Weekend Holiday',
-        marketClosedDesc: 'Markets are closed. Will open Monday at 12 AM GMT',
-        otcTitle: '✨ But you can trade now on OTC in Quotex platform!',
-        otcPairs: '20+ currency pairs available',
+        otcModeTitle: '🔄 OTC Mode Active - Forex Market Closed',
+        otcModeDesc: '✨ Analysis now for OTC pairs on Quotex (available 24/7)',
+        otcModeNote: 'Get analysis now! Same quality, same professionalism',
+        otcPairs: '28+ currency pairs available',
         otc247: 'Works 24/7 (even on holidays)',
-        otcMinDeposit: 'Start with only $10',
+        otcSameQuality: 'Same professional analysis',
         tradeNowQuotex: '🚀 Trade Now on Quotex',
-        marketOpensIn: 'Market opens in:',
-        days: 'day',
-        hours: 'hour',
-        minutes: 'minute',
-        seconds: 'second'
+        marketOpensIn: 'Regular market opens in:',
+        otcModeBadge: 'OTC',
+        otcRecommendation: 'OTC Recommendation - Available for trading 24/7 on Quotex',
+        days: 'd',
+        hours: 'h',
+        minutes: 'm',
+        seconds: 's'
     },
     
     ru: {
@@ -246,17 +250,19 @@ const translations = {
         technicalSupport: 'Техподдержка',
         
         // Market Status
-        marketClosedTitle: '🔒 Рынок Форекс закрыт - Выходные',
-        marketClosedDesc: 'Рынки закрыты. Откроются в понедельник в 12:00 GMT',
-        otcTitle: '✨ Но вы можете торговать сейчас на OTC на платформе Quotex!',
-        otcPairs: '20+ валютных пар доступно',
+        otcModeTitle: '🔄 Режим OTC активен - Рынок Форекс закрыт',
+        otcModeDesc: '✨ Анализ теперь для пар OTC на Quotex (доступно 24/7)',
+        otcModeNote: 'Получайте анализ сейчас! Та же качество, тот же профессионализм',
+        otcPairs: '28+ валютных пар доступно',
         otc247: 'Работает 24/7 (даже в праздники)',
-        otcMinDeposit: 'Начните всего с $10',
+        otcSameQuality: 'Тот же профессиональный анализ',
         tradeNowQuotex: '🚀 Торговать сейчас на Quotex',
-        marketOpensIn: 'Рынок откроется через:',
-        days: 'день',
-        hours: 'час',
-        minutes: 'минута',
-        seconds: 'секунда'
+        marketOpensIn: 'Обычный рынок откроется через:',
+        otcModeBadge: 'OTC',
+        otcRecommendation: 'Рекомендация OTC - Доступно для торговли 24/7 на Quotex',
+        days: 'д',
+        hours: 'ч',
+        minutes: 'м',
+        seconds: 'с'
     }
 };

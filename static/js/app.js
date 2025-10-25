@@ -243,8 +243,16 @@ function displayResults(data) {
     if (signal.signal === 'شراء') signalClass = 'buy';
     else if (signal.signal === 'بيع') signalClass = 'sell';
     
+    const otcNotice = data.otc_mode ? `
+        <div class="otc-notice">
+            <span class="otc-icon">🔄</span>
+            <span>${translations[currentLang].otcRecommendation || 'توصية OTC - متاح للتداول 24/7 على Quotex'}</span>
+        </div>
+    ` : '';
+    
     results.innerHTML = `
         <div class="result-card">
+            ${otcNotice}
             <div class="result-header">
                 <h3>${data.pair_name} - ${data.timeframe}</h3>
                 <div class="signal-badge ${signalClass}">${signal.signal}</div>
@@ -372,6 +380,52 @@ function displayImageResults(analysis) {
     if (analysis.signal === 'شراء') signalClass = 'buy';
     else if (analysis.signal === 'بيع') signalClass = 'sell';
     
+    let platformBadgeHTML = '';
+    if (analysis.platform_type) {
+        if (analysis.platform_type === 'quotex_otc') {
+            platformBadgeHTML = `
+                <div class="platform-badge quotex">
+                    <span class="platform-icon">🎯</span>
+                    <span class="platform-text">Quotex OTC</span>
+                </div>
+            `;
+        } else if (analysis.platform_type === 'forex') {
+            platformBadgeHTML = `
+                <div class="platform-badge forex">
+                    <span class="platform-icon">📊</span>
+                    <span class="platform-text">Forex Trading</span>
+                </div>
+            `;
+        }
+    }
+    
+    let platformInfoHTML = '';
+    if (analysis.platform_type === 'quotex_otc' && analysis.trade_duration) {
+        platformInfoHTML = `
+            <div class="platform-info quotex-info">
+                <div class="info-item">
+                    <span class="info-icon">⏱️</span>
+                    <div class="info-content">
+                        <label>مدة الصفقة المقترحة</label>
+                        <div class="info-value">${analysis.trade_duration}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else if (analysis.platform_type === 'forex' && analysis.platform_name) {
+        platformInfoHTML = `
+            <div class="platform-info forex-info">
+                <div class="info-item">
+                    <span class="info-icon">💻</span>
+                    <div class="info-content">
+                        <label>المنصة المكتشفة</label>
+                        <div class="info-value">${analysis.platform_name}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
     let patternsHTML = '';
     if (analysis.patterns && analysis.patterns.length > 0) {
         patternsHTML = `
@@ -410,6 +464,8 @@ function displayImageResults(analysis) {
     
     results.innerHTML = `
         <div class="result-card">
+            ${platformBadgeHTML}
+            
             <div class="result-header">
                 <h3>${analysis.pair || 'تحليل الصورة'} - ${analysis.timeframe || 'غير محدد'}</h3>
                 <div class="signal-badge ${signalClass}">${analysis.signal}</div>
@@ -420,6 +476,8 @@ function displayImageResults(analysis) {
                     نسبة الثقة: ${analysis.confidence}%
                 </div>
             </div>
+            
+            ${platformInfoHTML}
             
             ${patternsHTML}
             
@@ -572,17 +630,11 @@ async function checkMarketStatus() {
         const data = await response.json();
         
         const banner = document.getElementById('market-closed-banner');
-        const analyzeBtn = document.getElementById('analyze-btn');
-        const analyzeImageBtn = document.getElementById('analyze-image-btn');
+        const otcBadge = document.getElementById('otc-mode-badge');
         
         if (data.is_closed) {
             banner.style.display = 'block';
-            analyzeBtn.disabled = true;
-            analyzeImageBtn.disabled = true;
-            analyzeBtn.style.opacity = '0.5';
-            analyzeImageBtn.style.opacity = '0.5';
-            analyzeBtn.style.cursor = 'not-allowed';
-            analyzeImageBtn.style.cursor = 'not-allowed';
+            if (otcBadge) otcBadge.style.display = 'inline-block';
             
             if (data.next_open) {
                 marketOpenTime = new Date(data.next_open);
@@ -593,12 +645,7 @@ async function checkMarketStatus() {
             }
         } else {
             banner.style.display = 'none';
-            analyzeBtn.disabled = false;
-            analyzeImageBtn.disabled = false;
-            analyzeBtn.style.opacity = '1';
-            analyzeImageBtn.style.opacity = '1';
-            analyzeBtn.style.cursor = 'pointer';
-            analyzeImageBtn.style.cursor = 'pointer';
+            if (otcBadge) otcBadge.style.display = 'none';
             
             if (countdownInterval) {
                 clearInterval(countdownInterval);

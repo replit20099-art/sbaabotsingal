@@ -277,7 +277,7 @@ def get_market_open_time():
     
     return next_open.isoformat()
 
-def generate_ai_signal(pair_data, indicators, pair_name):
+def generate_ai_signal(pair_data, indicators, pair_name, otc_mode=False):
     """Generate trading signal using Google Gemini (مجاني 100%!)"""
     if not GEMINI_API_KEY:
         raise ValueError("مفتاح Gemini API غير متوفر. احصل عليه مجاناً من: https://aistudio.google.com/app/apikey")
@@ -297,7 +297,12 @@ def generate_ai_signal(pair_data, indicators, pair_name):
         # MACD momentum
         macd_momentum = "إيجابي قوي" if indicators['macd'] > indicators['macd_signal'] else "سلبي قوي"
         
-        prompt = f"""أنت خبير تحليل فوركس محترف وخبير استراتيجيات تداول. استخدم أقوى الاستراتيجيات لتحليل هذه البيانات وإعطاء صفقة جبارة.
+        # OTC mode notice
+        otc_notice = ""
+        if otc_mode:
+            otc_notice = "\n\n🔄 **وضع OTC نشط** - هذا التحليل لتداول OTC على منصة Quotex (متاح 24/7)\n• السوق العادي مغلق، لكن أزواج OTC متاحة\n• نفس الاستراتيجيات والتحليل الاحترافي\n• يمكن التداول في أي وقت على Quotex\n"
+        
+        prompt = f"""أنت خبير تحليل فوركس محترف وخبير استراتيجيات تداول. استخدم أقوى الاستراتيجيات لتحليل هذه البيانات وإعطاء صفقة جبارة.{otc_notice}
 
 🔍 **بيانات السوق الحالية:**
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -445,6 +450,9 @@ def analyze():
     
     pair_info = FOREX_PAIRS[pair]
     
+    # Check if market is closed (OTC Mode)
+    market_closed = is_market_closed()
+    
     # Fetch forex data
     try:
         forex_data = get_forex_data(pair_info['from'], pair_info['to'], timeframe)
@@ -474,9 +482,9 @@ def analyze():
     if not indicators:
         return jsonify({'error': 'فشل في حساب المؤشرات'}), 500
     
-    # Generate AI signal
+    # Generate AI signal with OTC mode if market is closed
     try:
-        signal = generate_ai_signal(forex_data, indicators, pair_info['name'])
+        signal = generate_ai_signal(forex_data, indicators, pair_info['name'], otc_mode=market_closed)
         
         if not signal:
             return jsonify({'error': '⚠️ فشل في توليد التوصية. يرجى المحاولة لاحقاً.'}), 500
@@ -495,7 +503,8 @@ def analyze():
         'pair_name': pair_info['name'],
         'timeframe': TIMEFRAMES[timeframe]['name'],
         'indicators': indicators,
-        'signal': signal
+        'signal': signal,
+        'otc_mode': market_closed
     })
 
 @app.route('/api/analyze_image', methods=['POST'])
@@ -528,14 +537,34 @@ def analyze_image():
                 "temperature": 0.2,
                 "response_mime_type": "application/json",
             },
-            system_instruction="أنت خبير تحليل فني محترف للفوركس بخبرة 15+ سنة. قم بتحليل شارت التداول في الصورة وأعط توصية تداول دقيقة."
+            system_instruction="""أنت خبير تحليل فني محترف للفوركس بخبرة 15+ سنة. 
+
+**مهمتك الأولى:** حدد نوع المنصة في الصورة:
+- هل هي منصة Quotex OTC؟ (تحتوي على أزرار Up/Down، timer للعد التنازلي، واجهة بسيطة بألوان مميزة)
+- أم منصة فوركس عادية؟ (مثل MetaTrader 4/5 أو TradingView - charts احترافية، مؤشرات كثيرة، toolbar معقد)
+
+**ثم:** قدم التحليل المناسب:
+- إذا كانت Quotex OTC: توصيات قصيرة المدى (1-5 دقائق) مع ملاحظة "🔄 منصة Quotex OTC مكتشفة"
+- إذا كانت فوركس عادي: توصيات طويلة المدى (ساعات/أيام) مع ملاحظة "📊 منصة فوركس عادية"
+
+قم بتحليل شارت التداول وأعط توصية تداول دقيقة."""
         )
         
-        prompt = """قم بتحليل شارت التداول هذا بدقة عالية وأعطني توصية تداول. يجب أن يكون الرد بصيغة JSON فقط:
+        prompt = """قم بتحليل شارت التداول هذا بدقة عالية وأعطني توصية تداول. 
+
+**خطوات التحليل:**
+1. اكتشف نوع المنصة من الواجهة (Quotex OTC vs Forex العادي)
+2. حلل الشارت حسب نوع المنصة
+3. أعط توصيات مناسبة لنوع التداول
+
+يجب أن يكون الرد بصيغة JSON فقط:
 {
+    "platform_type": "forex" أو "quotex_otc",
+    "platform_name": "اسم المنصة المكتشفة (مثال: MetaTrader 4, TradingView, Quotex)",
     "pair": "اسم زوج العملة المكتشف",
     "timeframe": "الفريم المكتشف",
     "signal": "شراء" أو "بيع" أو "انتظار",
+    "trade_duration": "مدة الصفقة المقترحة (مثال: '1-3 دقائق' للOTC أو 'ساعات/أيام' للفوركس)",
     "confidence": نسبة الثقة من 0 إلى 100,
     "entry_price": "سعر الدخول المقترح",
     "stop_loss": "سعر وقف الخسارة",
@@ -547,8 +576,13 @@ def analyze_image():
     "support_levels": ["مستويات الدعم"],
     "resistance_levels": ["مستويات المقاومة"],
     "trend": "الاتجاه العام (صاعد/هابط/عرضي)",
-    "analysis": "تحليل تفصيلي باللغة العربية"
-}"""
+    "analysis": "تحليل تفصيلي باللغة العربية يذكر نوع المنصة والتوصيات المناسبة"
+}
+
+ملاحظات مهمة:
+- للـ OTC: التوصيات تكون قصيرة المدى (1-5 دقائق)
+- للفوركس العادي: التوصيات تكون طويلة المدى (ساعات/أيام)
+- اذكر نوع المنصة بوضوح في التحليل"""
         
         response = model.generate_content([prompt, image])
         

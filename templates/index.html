@@ -105,58 +105,41 @@
                     </div>
                 </div>
 
-                <div id="market-closed-banner" class="market-closed-banner" style="display: none;">
+                <div id="market-closed-banner" class="market-closed-banner otc-mode-banner" style="display: none;">
                     <div class="market-closed-header">
-                        <div class="market-closed-icon">🔒</div>
+                        <div class="market-closed-icon">🔄</div>
                         <div class="market-closed-text">
-                            <h3 data-translate="marketClosedTitle">🔒 سوق الفوركس مغلق - عطلة نهاية الأسبوع</h3>
-                            <p data-translate="marketClosedDesc">الأسواق مغلقة. ستفتح يوم الاثنين الساعة 12 صباحاً بتوقيت غرينتش</p>
-                        </div>
-                    </div>
-
-                    <div class="countdown-timer">
-                        <div class="countdown-label" data-translate="marketOpensIn">السوق يفتح خلال:</div>
-                        <div class="countdown-display">
-                            <div class="countdown-item">
-                                <div class="countdown-value" id="countdown-days">0</div>
-                                <div class="countdown-unit" data-translate="days">يوم</div>
-                            </div>
-                            <div class="countdown-separator">:</div>
-                            <div class="countdown-item">
-                                <div class="countdown-value" id="countdown-hours">0</div>
-                                <div class="countdown-unit" data-translate="hours">ساعة</div>
-                            </div>
-                            <div class="countdown-separator">:</div>
-                            <div class="countdown-item">
-                                <div class="countdown-value" id="countdown-minutes">0</div>
-                                <div class="countdown-unit" data-translate="minutes">دقيقة</div>
-                            </div>
-                            <div class="countdown-separator">:</div>
-                            <div class="countdown-item">
-                                <div class="countdown-value" id="countdown-seconds">0</div>
-                                <div class="countdown-unit" data-translate="seconds">ثانية</div>
-                            </div>
+                            <h3 data-translate="otcModeTitle">🔄 وضع OTC نشط - سوق الفوركس مغلق</h3>
+                            <p data-translate="otcModeDesc">✨ التحليلات الآن لأزواج OTC في Quotex (متاح 24/7)</p>
+                            <p class="otc-mode-note" data-translate="otcModeNote">يمكنك الحصول على تحليلات الآن! نفس الجودة، نفس الاحترافية</p>
                         </div>
                     </div>
 
                     <div class="otc-section">
-                        <div class="otc-header">
-                            <h4 data-translate="otcTitle">✨ لكن يمكنك التداول الآن على OTC في منصة Quotex!</h4>
-                        </div>
                         <div class="otc-features">
                             <div class="otc-feature">
                                 <span class="otc-icon">📊</span>
-                                <span data-translate="otcPairs">20+ زوج عملات متاح</span>
+                                <span data-translate="otcPairs">28+ زوج عملات متاح</span>
                             </div>
                             <div class="otc-feature">
                                 <span class="otc-icon">⏰</span>
                                 <span data-translate="otc247">يعمل 24/7 (حتى في العطل)</span>
                             </div>
                             <div class="otc-feature">
-                                <span class="otc-icon">💰</span>
-                                <span data-translate="otcMinDeposit">ابدأ بـ $10 فقط</span>
+                                <span class="otc-icon">🎯</span>
+                                <span data-translate="otcSameQuality">نفس التحليل الاحترافي</span>
                             </div>
                         </div>
+                        
+                        <div class="countdown-timer-compact">
+                            <div class="countdown-label" data-translate="marketOpensIn">السوق العادي يفتح خلال:</div>
+                            <div class="countdown-display-compact">
+                                <span id="countdown-days">0</span><span data-translate="days">د</span> :
+                                <span id="countdown-hours">0</span><span data-translate="hours">س</span> :
+                                <span id="countdown-minutes">0</span><span data-translate="minutes">ق</span>
+                            </div>
+                        </div>
+                        
                         <a href="https://quotex.io/" target="_blank" class="btn btn-quotex">
                             <span data-translate="tradeNowQuotex">🚀 تداول الآن على Quotex</span>
                             <div class="btn-shine"></div>
@@ -225,6 +208,7 @@
 
                         <button id="analyze-btn" class="btn btn-primary btn-large">
                             <span data-translate="analyzeNow">🔍 تحليل الآن</span>
+                            <span id="otc-mode-badge" class="otc-mode-badge" style="display: none;" data-translate="otcModeBadge">OTC</span>
                             <div class="btn-shine"></div>
                         </button>
 
