@@ -8,6 +8,7 @@ from flask_cors import CORS
 import requests
 from openai import OpenAI
 import pandas as pd
+import yfinance as yf
 import database
 
 app = Flask(__name__)
@@ -81,35 +82,69 @@ def save_users(users):
         json.dump(users, f, ensure_ascii=False, indent=2)
 
 def get_forex_data(from_currency, to_currency, interval='5min'):
-    """Fetch real forex data from Alpha Vantage"""
-    if not ALPHA_VANTAGE_API_KEY:
-        raise ValueError("Alpha Vantage API key not found. Please configure ALPHA_VANTAGE_API_KEY in environment variables.")
-    
+    """Fetch real forex data from Yahoo Finance"""
     try:
-        if interval == 'daily':
-            function = 'FX_DAILY'
-            url = f'https://www.alphavantage.co/query?function={function}&from_symbol={from_currency}&to_symbol={to_currency}&apikey={ALPHA_VANTAGE_API_KEY}'
-        elif interval == 'weekly':
-            function = 'FX_WEEKLY'
-            url = f'https://www.alphavantage.co/query?function={function}&from_symbol={from_currency}&to_symbol={to_currency}&apikey={ALPHA_VANTAGE_API_KEY}'
-        elif interval == 'monthly':
-            function = 'FX_MONTHLY'
-            url = f'https://www.alphavantage.co/query?function={function}&from_symbol={from_currency}&to_symbol={to_currency}&apikey={ALPHA_VANTAGE_API_KEY}'
+        # Map interval to yfinance format
+        interval_map = {
+            '1min': '1m',
+            '5min': '5m',
+            '15min': '15m',
+            '30min': '30m',
+            '60min': '1h',
+            'daily': '1d',
+            'weekly': '1wk',
+            'monthly': '1mo'
+        }
+        
+        yf_interval = interval_map.get(interval, '5m')
+        
+        # Yahoo Finance uses format like "EURUSD=X" for forex pairs
+        symbol = f"{from_currency}{to_currency}=X"
+        
+        # Determine period based on interval
+        if interval in ['1min', '5min', '15min', '30min']:
+            period = '5d'  # 5 days for intraday
+        elif interval == '60min':
+            period = '1mo'  # 1 month for hourly
+        elif interval == 'daily':
+            period = '6mo'  # 6 months for daily
         else:
-            function = 'FX_INTRADAY'
-            url = f'https://www.alphavantage.co/query?function={function}&from_symbol={from_currency}&to_symbol={to_currency}&interval={interval}&apikey={ALPHA_VANTAGE_API_KEY}'
+            period = '2y'  # 2 years for weekly/monthly
         
-        response = requests.get(url, timeout=10)
-        data = response.json()
+        # Fetch data from Yahoo Finance
+        ticker = yf.Ticker(symbol)
+        df = ticker.history(period=period, interval=yf_interval)
         
-        if 'Error Message' in data:
-            raise ValueError(f"API Error: {data['Error Message']}")
-        if 'Note' in data:
-            raise ValueError("API rate limit exceeded. Please wait before making more requests.")
+        if df.empty:
+            raise ValueError(f"No data available for {symbol}")
+        
+        # Convert to format similar to Alpha Vantage
+        data = {
+            'Meta Data': {
+                'Information': f'{interval} Forex Data',
+                '1. From Symbol': from_currency,
+                '2. To Symbol': to_currency,
+                '3. Last Refreshed': datetime.now().isoformat(),
+                '4. Interval': interval,
+                '5. Time Zone': 'UTC'
+            },
+            f'Time Series FX ({interval})': {}
+        }
+        
+        # Convert DataFrame to time series format
+        for timestamp, row in df.iterrows():
+            time_str = timestamp.strftime('%Y-%m-%d %H:%M:%S')
+            data[f'Time Series FX ({interval})'][time_str] = {
+                '1. open': str(row['Open']),
+                '2. high': str(row['High']),
+                '3. low': str(row['Low']),
+                '4. close': str(row['Close'])
+            }
         
         return data
+        
     except Exception as e:
-        print(f"Error fetching forex data: {e}")
+        print(f"Error fetching forex data from Yahoo Finance: {e}")
         return None
 
 def calculate_technical_indicators(prices_data):
@@ -190,47 +225,96 @@ def calculate_technical_indicators(prices_data):
         return None
 
 def generate_ai_signal(pair_data, indicators, pair_name):
-    """Generate trading signal using OpenAI"""
+    """Generate trading signal using OpenAI with professional strategies"""
     if not os.getenv('OPENAI_API_KEY'):
         raise ValueError("OpenAI API key not found. Please configure OPENAI_API_KEY in environment variables.")
     
     try:
-        prompt = f"""أنت خبير تحليل فوركس محترف. قم بتحليل البيانات التالية وأعط توصية تداول دقيقة.
+        # Calculate additional analysis metrics
+        current = indicators['current_price']
+        prev = indicators['prev_close']
+        price_change_pct = ((current - prev) / prev) * 100
+        
+        # Determine trend based on moving averages
+        trend = "صاعد" if current > indicators['sma_20'] > indicators['sma_50'] else "هابط" if current < indicators['sma_20'] < indicators['sma_50'] else "عرضي"
+        
+        # RSI zones
+        rsi_zone = "تشبع بيعي قوي" if indicators['rsi'] < 30 else "تشبع شرائي قوي" if indicators['rsi'] > 70 else "محايد"
+        
+        # MACD momentum
+        macd_momentum = "إيجابي قوي" if indicators['macd'] > indicators['macd_signal'] else "سلبي قوي"
+        
+        prompt = f"""أنت خبير تحليل فوركس محترف وخبير استراتيجيات تداول. استخدم أقوى الاستراتيجيات لتحليل هذه البيانات وإعطاء صفقة جبارة.
 
-زوج العملة: {pair_name}
-السعر الحالي: {indicators['current_price']:.5f}
-السعر السابق: {indicators['prev_close']:.5f}
-أعلى سعر: {indicators['high']:.5f}
-أدنى سعر: {indicators['low']:.5f}
+🔍 **بيانات السوق الحالية:**
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+• زوج العملة: {pair_name}
+• السعر الحالي: {current:.5f}
+• السعر السابق: {prev:.5f}
+• التغير: {price_change_pct:+.2f}%
+• أعلى سعر: {indicators['high']:.5f}
+• أدنى سعر: {indicators['low']:.5f}
 
-المؤشرات الفنية:
-- RSI: {indicators['rsi']:.2f}
-- SMA 20: {indicators['sma_20']:.5f}
-- SMA 50: {indicators['sma_50']:.5f}
-- MACD: {indicators['macd']:.5f}
-- MACD Signal: {indicators['macd_signal']:.5f}
+📊 **المؤشرات الفنية المتقدمة:**
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+• RSI (14): {indicators['rsi']:.2f} - {rsi_zone}
+• SMA 20: {indicators['sma_20']:.5f}
+• SMA 50: {indicators['sma_50']:.5f}
+• MACD: {indicators['macd']:.6f}
+• MACD Signal: {indicators['macd_signal']:.6f}
+• زخم MACD: {macd_momentum}
+• الاتجاه العام: {trend}
 
-قم بالرد بصيغة JSON فقط بهذا الشكل:
+⚡ **استراتيجيات التحليل المطلوبة:**
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. **Price Action**: تحليل حركة السعر والأنماط
+2. **Smart Money Concepts**: مناطق العرض والطلب
+3. **Fibonacci Retracement**: مستويات الارتداد (23.6%, 38.2%, 50%, 61.8%)
+4. **Support & Resistance**: مناطق الدعم والمقاومة القوية
+5. **Candlestick Patterns**: أنماط الشموع اليابانية
+6. **Trend Following**: متابعة الاتجاه القوي
+7. **Breakout Strategy**: استراتيجية الكسر
+8. **Risk Management**: إدارة مخاطر احترافية (1:3 على الأقل)
+
+💎 **المطلوب منك:**
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+- حلل بدقة عالية واستخدم كل الاستراتيجيات
+- أعط صفقة **قوية** و**دقيقة** مع نقاط واضحة
+- حدد نسبة مخاطرة/عائد ممتازة (1:3 أو أعلى)
+- اشرح السبب بالتفصيل مع الاستراتيجية المستخدمة
+
+🎯 **صيغة الرد (JSON فقط):**
 {{
     "signal": "شراء" أو "بيع" أو "انتظار",
-    "confidence": نسبة الثقة من 0 إلى 100,
-    "entry_price": سعر الدخول المقترح,
-    "stop_loss": سعر وقف الخسارة,
-    "take_profit_1": الهدف الأول,
-    "take_profit_2": الهدف الثاني,
-    "take_profit_3": الهدف الثالث,
-    "risk_reward": نسبة المخاطرة إلى العائد,
-    "analysis": "تحليل مفصل باللغة العربية"
+    "confidence": نسبة الثقة من 0 إلى 100 (كن دقيقاً),
+    "entry_price": سعر الدخول الدقيق,
+    "stop_loss": وقف الخسارة المحسوب بدقة,
+    "take_profit_1": الهدف الأول (قريب),
+    "take_profit_2": الهدف الثاني (متوسط),
+    "take_profit_3": الهدف الثالث (بعيد),
+    "risk_reward": "نسبة المخاطرة إلى العائد (مثال: 1:3.5)",
+    "strategy": "الاستراتيجية الرئيسية المستخدمة",
+    "key_levels": ["مستويات مهمة للمراقبة"],
+    "analysis": "تحليل شامل ومفصل باللغة العربية يشرح: لماذا هذا القرار؟ ما هي الإشارات القوية؟ كيف ندير الصفقة؟"
 }}"""
 
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-4o",
             messages=[
-                {"role": "system", "content": "أنت خبير تحليل فوركس محترف تعطي توصيات دقيقة بناءً على التحليل الفني."},
+                {
+                    "role": "system", 
+                    "content": """أنت خبير فوركس محترف بخبرة 15+ سنة. تجيد:
+- التحليل الفني المتقدم (Price Action, SMC, ICT)
+- استراتيجيات التداول الناجحة
+- إدارة المخاطر الاحترافية
+- قراءة نفسية السوق
+
+مهمتك: إعطاء صفقات دقيقة وقوية مع تحليل شامل."""
+                },
                 {"role": "user", "content": prompt}
             ],
             response_format={"type": "json_object"},
-            temperature=0.3
+            temperature=0.2
         )
         
         content = response.choices[0].message.content
@@ -286,9 +370,6 @@ def analyze():
         code = session.get('activation_code')
         if not code or not database.check_code_validity(code, username):
             return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
-    
-    if not ALPHA_VANTAGE_API_KEY:
-        return jsonify({'error': 'مفتاح Alpha Vantage API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
     
     if not os.getenv('OPENAI_API_KEY'):
         return jsonify({'error': 'مفتاح OpenAI API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
@@ -566,8 +647,6 @@ def admin_panel():
 
 if __name__ == '__main__':
     # Verify API keys are configured
-    if not ALPHA_VANTAGE_API_KEY:
-        print("WARNING: ALPHA_VANTAGE_API_KEY not found in environment variables!")
     if not os.getenv('OPENAI_API_KEY'):
         print("WARNING: OPENAI_API_KEY not found in environment variables!")
     
@@ -576,9 +655,14 @@ if __name__ == '__main__':
         hashed_password = hash_password('sbaa123')
         save_users({'sbaa1': {'password': hashed_password, 'name': 'المستخدم الرئيسي'}})
     
-    print(f"✓ Application started with {len(FOREX_PAIRS)} forex pairs available")
-    print("✓ Passwords are securely hashed")
-    print("✓ API keys validation enabled")
-    print("✓ Subscription system enabled")
+    print("=" * 60)
+    print("🦁 سبع - بوت تحليل الفوركس بالذكاء الاصطناعي")
+    print("=" * 60)
+    print(f"✓ {len(FOREX_PAIRS)} زوج فوركس متاح")
+    print("✓ بيانات حقيقية 100% من Yahoo Finance")
+    print("✓ تحليل بالذكاء الاصطناعي GPT-4")
+    print("✓ نظام اشتراكات محمي")
+    print("✓ تحليل الصور متاح")
+    print("=" * 60)
     
     app.run(host='0.0.0.0', port=5000, debug=False)
