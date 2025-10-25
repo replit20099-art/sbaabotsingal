@@ -413,10 +413,19 @@ def analyze():
         return jsonify({'error': 'فشل في حساب المؤشرات'}), 500
     
     # Generate AI signal
-    signal = generate_ai_signal(forex_data, indicators, pair_info['name'])
-    
-    if not signal:
-        return jsonify({'error': 'فشل في توليد التوصية'}), 500
+    try:
+        signal = generate_ai_signal(forex_data, indicators, pair_info['name'])
+        
+        if not signal:
+            return jsonify({'error': '⚠️ فشل في توليد التوصية. يرجى المحاولة لاحقاً.'}), 500
+    except Exception as e:
+        error_msg = str(e)
+        if 'insufficient_quota' in error_msg or '429' in error_msg:
+            return jsonify({
+                'error': '💳 رصيد OpenAI غير كافٍ!\n\nيرجى إضافة رصيد في حساب OpenAI:\n• اذهب إلى: platform.openai.com/account/billing\n• أضف $1 = 2500 تحليل 🔥\n• النموذج المستخدم: GPT-4o-mini (اقتصادي جداً)\n\nالبيانات والمؤشرات حقيقية 100%، فقط التحليل بالـ AI يحتاج رصيد.'
+            }), 402
+        else:
+            return jsonify({'error': f'⚠️ خطأ في التحليل: {error_msg}'}), 500
     
     return jsonify({
         'success': True,
