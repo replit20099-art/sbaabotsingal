@@ -161,4 +161,8 @@ cython_debug/
 
 # Application specific
 users.json
+subscriptions.db
+attached_assets/*.jpg
+attached_assets/*.png
 .pythonlibs/
+README_DEPLOY.md
