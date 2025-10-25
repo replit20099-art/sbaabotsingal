@@ -10,6 +10,10 @@ import pandas as pd
 import yfinance as yf
 import database
 import google.generativeai as genai
+from dotenv import load_dotenv
+
+# تحميل المفاتيح من .env
+load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -19,6 +23,9 @@ CORS(app)
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 if GEMINI_API_KEY:
     genai.configure(api_key=GEMINI_API_KEY)
+    print(f"✅ تم تفعيل Gemini API بنجاح!")
+else:
+    print("⚠️ مفتاح Gemini غير موجود!")
 
 # User database (simple JSON file)
 USERS_FILE = 'users.json'
