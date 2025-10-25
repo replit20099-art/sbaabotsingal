@@ -512,6 +512,14 @@ def analyze_image():
     if 'username' not in session:
         return jsonify({'error': 'يرجى تسجيل الدخول أولاً'}), 401
     
+    username = session['username']
+    
+    # Check subscription status (admin bypasses)
+    if username != 'sbaa1':
+        code = session.get('activation_code')
+        if not code or not database.check_code_validity(code, username):
+            return jsonify({'error': 'يرجى تفعيل الاشتراك أولاً للحصول على التحليلات'}), 403
+    
     if not GEMINI_API_KEY:
         return jsonify({'error': 'مفتاح Gemini API غير متوفر. يرجى التحقق من إعدادات التطبيق.'}), 500
     
