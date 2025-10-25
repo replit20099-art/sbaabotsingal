@@ -450,24 +450,25 @@ def analyze_image():
         
         image_file = request.files['image']
         
-        # Read and encode image
+        # Read image data
         image_data = image_file.read()
-        base64_image = base64.b64encode(image_data).decode('utf-8')
         
-        # Analyze with OpenAI Vision
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "أنت خبير تحليل فني محترف للفوركس. قم بتحليل شارت التداول في الصورة وأعط توصية تداول دقيقة."
-                },
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": """قم بتحليل شارت التداول هذا بدقة عالية وأعطني توصية تداول. يجب أن يكون الرد بصيغة JSON فقط:
+        # تحليل الصورة باستخدام Google Gemini Vision (مجاني!)
+        import PIL.Image
+        import io
+        
+        image = PIL.Image.open(io.BytesIO(image_data))
+        
+        model = genai.GenerativeModel(
+            model_name='gemini-2.0-flash-exp',
+            generation_config={
+                "temperature": 0.2,
+                "response_mime_type": "application/json",
+            },
+            system_instruction="أنت خبير تحليل فني محترف للفوركس بخبرة 15+ سنة. قم بتحليل شارت التداول في الصورة وأعط توصية تداول دقيقة."
+        )
+        
+        prompt = """قم بتحليل شارت التداول هذا بدقة عالية وأعطني توصية تداول. يجب أن يكون الرد بصيغة JSON فقط:
 {
     "pair": "اسم زوج العملة المكتشف",
     "timeframe": "الفريم المكتشف",
@@ -485,23 +486,11 @@ def analyze_image():
     "trend": "الاتجاه العام (صاعد/هابط/عرضي)",
     "analysis": "تحليل تفصيلي باللغة العربية"
 }"""
-                        },
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": f"data:image/jpeg;base64,{base64_image}"
-                            }
-                        }
-                    ]
-                }
-            ],
-            response_format={"type": "json_object"},
-            max_tokens=2000
-        )
         
-        content = response.choices[0].message.content
-        if content:
-            result = json.loads(content)
+        response = model.generate_content([prompt, image])
+        
+        if response.text:
+            result = json.loads(response.text)
         else:
             return jsonify({'error': 'فشل في تحليل الصورة'}), 500
         
